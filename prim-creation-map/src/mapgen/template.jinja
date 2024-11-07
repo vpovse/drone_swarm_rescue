@@ -1,0 +1,135 @@
+import math
+import random
+from typing import List, Type
+import numpy as np
+
+from spg.playground import Playground
+from spg_overlay.entities.drone_abstract import DroneAbstract
+from spg_overlay.entities.rescue_center import RescueCenter
+from spg_overlay.entities.return_area import ReturnArea
+from spg_overlay.entities.sensor_disablers import ZoneType
+from spg_overlay.entities.sensor_disablers import NoGpsZone
+from spg_overlay.entities.wounded_person import WoundedPerson
+from spg_overlay.entities.normal_wall import NormalWall, NormalBox
+from spg_overlay.gui_map.closed_playground import ClosedPlayground
+from spg_overlay.gui_map.map_abstract import MapAbstract
+from spg_overlay.reporting.evaluation import ZonesConfig
+from spg_overlay.utils.misc_data import MiscData
+from spg_overlay.utils.pose import Pose
+
+class {{ name }}(MapAbstract):
+    def __init__(self, zones_config: ZonesConfig = ()):
+        super().__init__(zones_config)
+        self._max_timestep_limit = {{ timestep_limit }}
+        self._max_walltime_limit = {{ walltime_limit }}
+
+        # PARAMETERS MAP
+        self._size_area = ({{ size_area.width }}, {{ size_area.height }})
+
+        # Mandatory zones
+        self._return_area = ReturnArea(size=({{ return_area.width }}, {{ return_area.height }}))
+        self._return_area_pos = (({{ return_area.x }}, {{ return_area.y }}), 0)
+
+        self._rescue_center = RescueCenter(size=({{ rescue_center.width }}, {{ rescue_center.height }}))
+        self._rescue_center_pos = (({{ rescue_center.x }}, {{ rescue_center.y }}), 0)
+
+        # Malus zones
+        {% if no_gps_zone %}
+        self._no_gps_zone = NoGpsZone(size=({{ no_gps_zone.width }}, {{ no_gps_zone.height }}))
+        self._no_gps_zone_pos = (({{ no_gps_zone.x }}, {{ no_gps_zone.y }}), 0)
+        {% endif %} {% if no_com_zone %}
+        self._no_com_zone = NoGpsZone(size=({{ no_com_zone.width }}, {{ no_com_zone.height }}))
+        self._no_com_zone_pos = (({{ no_com_zone.x }}, {{ no_com_zone.y }}), 0)
+        {% endif %} {% if kill_zone %}
+        self._kill_zone = NoGpsZone(size=({{ kill_zone.width }}, {{ kill_zone.height }}))
+        self._kill_zone_pos = (({{ kill_zone.x }}, {{ kill_zone.y }}), 0)
+        {% endif %}
+
+        self._wounded_persons_pos = [
+            {% for person in persons %}
+            [{{ person.x }}, {{ person.y }}]{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        ]
+        self._wounded_persons_path = [
+            {% for person in persons %}
+            [
+                {% for path in person.path %}
+                [{{ path.x }}, {{ path.y }}]{% if not loop.last %}, {% endif %}
+                {% endfor %}
+            ]{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        ]
+        self._number_wounded_persons = len(self._wounded_persons_pos)
+        self._wounded_persons: List[WoundedPerson] = []
+
+
+        self._drones_pos = [
+            {% for drone in drone %}
+            (({{ drone.x }}, {{ drone.y }}), {{ drone.a }}),
+            {% endfor %}
+        ]
+        self._number_drones = {{ drone | length }}
+        self._drones: List[DroneAbstract] = []
+
+
+    def construct_playground(self, drone_type: Type[DroneAbstract]) -> Playground:
+        playground = ClosedPlayground(size=self._size_area)
+
+        playground.add(self._return_area, self._return_area_pos)
+        playground.add(self._rescue_center, self._rescue_center_pos)
+
+        add_walls(playground)
+        add_boxes(playground)
+
+        self._explored_map.initialize_walls(playground)
+
+        # DISABLER ZONES
+        if ZoneType.NO_GPS_ZONE in self._zones_config:
+            playground.add(self._no_gps_zone, self._no_gps_zone_pos)
+
+        if ZoneType.NO_COM_ZONE in self._zones_config:
+            playground.add(self._no_com_zone, self._no_com_zone_pos)
+
+        if ZoneType.KILL_ZONE in self._zones_config:
+            playground.add(self._kill_zone, self._kill_zone_pos)
+
+        # POSITIONS OF THE WOUNDED PERSONS
+        for i in range(self._number_wounded_persons):
+            wounded_person = WoundedPerson(rescue_center=self._rescue_center)
+            self._wounded_persons.append(wounded_person)
+            init_pos = (self._wounded_persons_pos[i], 0)
+            playground.add(wounded_person, init_pos)
+
+            list_path = self._wounded_persons_path[i]
+            wounded_person.add_pose_to_path(Pose(np.array(init_pos[0])))
+            for pt in list_path:
+                wounded_person.add_pose_to_path(Pose(np.array(list(pt))))
+
+        # POSITIONS OF THE DRONES
+        misc_data = MiscData(size_area=self._size_area,
+                             number_drones=self._number_drones,
+                             max_timestep_limit=self._max_timestep_limit,
+                             max_walltime_limit=self._max_walltime_limit)
+        for i in range(self._number_drones):
+            drone = drone_type(identifier=i, misc_data=misc_data)
+            self._drones.append(drone)
+            playground.add(drone, self._drones_pos[i])
+
+        return playground
+
+{% if boxes %}
+def add_boxes(playground):
+    {% for box in boxes %}
+    box = NormalBox(up_left_point=({{ box.x }}, {{box.y}}),
+                    width={{ box.width }}, height={{ box.height }})
+    playground.add(box, box.wall_coordinates)
+    {% endfor %}
+{% endif %}
+{% if walls %}
+def add_walls(playground):
+    {% for wall in walls %}
+    wall = NormalWall(pos_start=({{ wall.x1 }}, {{ wall.y1 }}),
+                      pos_end=({{wall.x2 }}, {{ wall.y2 }}))
+    playground.add(wall, wall.wall_coordinates)
+    {% endfor %}
+{% endif %}
