@@ -1,5 +1,5 @@
-from solutions.my_drone_random import MyDroneRandom
+from solutions.my_drone_basic_navigation import MyDroneBasicNavigation
 
 
-class MyDroneEval(MyDroneRandom):
+class MyDroneEval(MyDroneBasicNavigation):
     pass
