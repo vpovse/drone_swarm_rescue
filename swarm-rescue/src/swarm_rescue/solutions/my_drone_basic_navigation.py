@@ -87,7 +87,7 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         # Paramètres
         safety_margin = 50  # Distance minimale pour éviter les obstacles
-        lateral_margin = 60
+        lateral_margin = 80
         coherence_threshold = 60  # Seuil de différence entre rayons voisins
         alignment_weight = 0.8  # Pondération pour aligner la direction avec l'orientation
         min_angle = -7 / 10 * np.pi  # Angle minimal pour les rayons acceptés
@@ -140,9 +140,9 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         for i in range(len(values)):
             relative_angle = normalize_angle(ray_angles[i] - drone_orientation)
-            if abs(relative_angle - left_lateral_angle) < 0.45:  # Vérification angle latéral gauche
+            if abs(relative_angle - left_lateral_angle) < 0.40:  # Vérification angle latéral gauche
                 left_distance = values[i]
-            if abs(relative_angle - right_lateral_angle) < 0.45:  # Vérification angle latéral droit
+            if abs(relative_angle - right_lateral_angle) < 0.40:  # Vérification angle latéral droit
                 right_distance = values[i]
 
         # Si le mur est proche sur la gauche, décaler à droite
@@ -154,7 +154,7 @@ class MyDroneBasicNavigation(DroneAbstract):
             command["lateral"] = -0.15
 
         # Commande de rotation pour aligner le drone avec l'angle cible
-        angular_vel_controller = 0.2
+        angular_vel_controller = 0.20
         angle_tolerance = 0.02  # Tolérance pour éviter des ajustements constants
         if abs(target_angle) > angle_tolerance:
             command["rotation"] = angular_vel_controller if target_angle > 0 else -angular_vel_controller
