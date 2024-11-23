@@ -2,6 +2,7 @@ import math
 from typing import Optional
 
 import numpy as np
+from enum import Enum
 
 from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.utils.misc_data import MiscData
@@ -21,8 +22,8 @@ class MyDroneBasicNavigation(DroneAbstract):
                          display_lidar_graph=False,
                          **kwargs)
 
-        self.state = "explore"  # État initial
-        self.target_position = None  # Position GPS de la cible
+        self.state = DroneState.EXPLORE
+        self.target = DroneSemanticSensor.TypeEntity.WOUNDED_PERSON
 
     def define_message_for_all(self):
         """
@@ -41,23 +42,22 @@ class MyDroneBasicNavigation(DroneAbstract):
         compass_sensor = self.compass()
         semantic_sensor = self.semantic_values()
 
-        if self.state == "explore":
+        if self.state == DroneState.EXPLORE:
             # Navigation exploratoire
             command = self.navigate(lidar_sensor, compass_sensor)
 
             # Vérifier la détection d'une personne blessée
             for detection in semantic_sensor:
-                if detection.entity_type == DroneSemanticSensor.TypeEntity.WOUNDED_PERSON:
+                if detection.entity_type == self.target:
                     # Passe à l'état de sauvetage
-                    self.state = "rescue"
-                    self.target_position = True
+                    self.state = DroneState.RESCUE
                     break
 
-        elif self.state == "rescue":
+        elif self.state == DroneState.RESCUE:
             # Déplacement vers la personne blessée
             command = self.move_to_target(semantic_sensor)
         
-        elif self.state == "stopped":
+        elif self.state == DroneState.STOPPED:
             
             command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0, "grasper": 1}
             
@@ -140,18 +140,18 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         for i in range(len(values)):
             relative_angle = normalize_angle(ray_angles[i] - drone_orientation)
-            if abs(relative_angle - left_lateral_angle) < 0.4:  # Vérification angle latéral gauche
+            if abs(relative_angle - left_lateral_angle) < 0.45:  # Vérification angle latéral gauche
                 left_distance = values[i]
-            if abs(relative_angle - right_lateral_angle) < 0.4:  # Vérification angle latéral droit
+            if abs(relative_angle - right_lateral_angle) < 0.45:  # Vérification angle latéral droit
                 right_distance = values[i]
 
         # Si le mur est proche sur la gauche, décaler à droite
         if left_distance is not None and left_distance < lateral_margin:
-            command["lateral"] = 0.1
+            command["lateral"] = 0.15
 
         # Si le mur est proche sur la droite, décaler à gauche
         if right_distance is not None and right_distance < lateral_margin:
-            command["lateral"] = -0.1
+            command["lateral"] = -0.15
 
         # Commande de rotation pour aligner le drone avec l'angle cible
         angular_vel_controller = 0.2
@@ -183,14 +183,14 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Récupérer les données du capteur sémantique
         target_data = None
         for detection in semantic_sensor:
-            if detection.entity_type == DroneSemanticSensor.TypeEntity.WOUNDED_PERSON and not detection.grasped:
+            if detection.entity_type == self.target and not detection.grasped:
                 target_data = detection
                 break
 
         if target_data is None:
             # Si la cible n'est pas détectée, retourner à l'exploration
             print("Cible perdue, retour à l'exploration.")
-            self.state = "explore"
+            self.state = DroneState.EXPLORE
             return command
 
         # Récupérer les informations de la cible
@@ -218,6 +218,14 @@ class MyDroneBasicNavigation(DroneAbstract):
         if target_distance < 30:  # Seuil pour attraper la cible
             print("Personne blessée attrapée!")
             command["forward"] = 0.0
-            self.state = "stopped"
+            self.state = DroneState.STOPPED
+            self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
+            command["grasper"] = 1
 
         return command
+    
+
+class DroneState(Enum):
+    EXPLORE = 1
+    RESCUE = 2
+    STOPPED = 3
