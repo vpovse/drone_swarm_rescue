@@ -154,12 +154,7 @@ class MyDroneBasicNavigation(DroneAbstract):
             command["lateral"] = -0.15
 
         # Commande de rotation pour aligner le drone avec l'angle cible
-        angular_vel_controller = 0.20
-        angle_tolerance = 0.02  # Tolérance pour éviter des ajustements constants
-        if abs(target_angle) > angle_tolerance:
-            command["rotation"] = angular_vel_controller if target_angle > 0 else -angular_vel_controller
-        else:
-            command["rotation"] = 0.0
+        command["rotation"] = self.rotate_to_angle(target_angle, angular_vel_controller=0.20, angle_tolerance=0.02)
 
         # Avancer dans la direction choisie
         command["forward"] = 0.15
@@ -200,15 +195,8 @@ class MyDroneBasicNavigation(DroneAbstract):
         print(f"target distance : {target_distance}\n")
 
         # Contrôler la rotation pour s'aligner avec la cible
-        angular_vel_controller = 0.3
-        angle_tolerance = 0.05  # Tolérance pour éviter des ajustements constants
-        if abs(target_angle) > angle_tolerance:
-            if target_angle > 0:
-                command["rotation"] = angular_vel_controller
-            else:
-                command["rotation"] = -angular_vel_controller
-        else:
-            command["rotation"] = 0.0
+        angle_tolerance = 0.05
+        command["rotation"] = self.rotate_to_angle(target_angle, angular_vel_controller=0.3, angle_tolerance=angle_tolerance)
 
         # Avancer vers la cible si aligné
         if abs(target_angle) <= angle_tolerance:
@@ -222,7 +210,44 @@ class MyDroneBasicNavigation(DroneAbstract):
             self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
             command["grasper"] = 1
 
-        return command
+        return command    
+
+    def rotate_to_target(self, target_pos, angular_vel_contoller=0.2, angle_tolerance=0.1) -> float:
+        """
+        Fonction de rotation vers une cible.
+
+        Args:
+            target_pos (tuple): La position GPS de la cible.
+            angular_vel_contoller (float, optional:0.2): La vitesse de rotation du drone.
+            angle_tolerance (float, optional:0.1): La precision de l'angle.
+
+        Returns:
+            float: La valeur de rotation.
+        """
+        # Calculer l'angle vers la cible
+        target_angle = math.atan2(target_pos[1] - self.gps()[1], target_pos[0] - self.gps()[0])
+
+        # Rotaion vers la cible
+        return self.rotate_to_angle(target_angle, angular_vel_controller=angular_vel_contoller, angle_tolerance=angle_tolerance)
+
+    def rotate_to_angle(self, target_angle, angular_vel_controller=0.2, angle_tolerance=0.1) -> float:
+        """
+        Donne une valeur de rotation pour se mettre à l'angle souhaité
+
+        Args:
+            target_angle (float): L'angle souhaité
+            angular_vel_controller (float, optional:0.2): La vitesse de rotation du drone
+            angle_tolerance (float, optional:0.1): La précision de l'angle
+
+        Returns:
+            float: La valeur de rotation
+        """
+        if abs(target_angle) > angle_tolerance:
+            rotation = angular_vel_controller if target_angle > 0 else -angular_vel_controller
+        else:
+            rotation = 0.0
+
+        return rotation
     
 
 class DroneState(Enum):
