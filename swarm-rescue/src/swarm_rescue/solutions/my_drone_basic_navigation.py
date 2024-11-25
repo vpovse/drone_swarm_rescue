@@ -10,6 +10,7 @@ from spg_overlay.utils.utils import normalize_angle
 from spg_overlay.entities.drone_distance_sensors import DroneSemanticSensor
 from spg_overlay.entities.rescue_center import RescueCenter
 from spg_overlay.entities.wounded_person import WoundedPerson
+from spg_overlay.entities.return_area import ReturnArea
 
 
 class MyDroneBasicNavigation(DroneAbstract):
@@ -28,6 +29,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Path taken
         self.path_id = None
         self.path = []
+        self.grasp = 0
 
     def define_message_for_all(self):
         """
@@ -51,55 +53,49 @@ class MyDroneBasicNavigation(DroneAbstract):
             command = self.navigate(lidar_sensor, compass_sensor)
 
             # Mise à jour du chemin
-            self.path.append(self.gps_values())
+            self.draw_path()
 
             # Vérifier la détection d'une personne blessée
             for detection in semantic_sensor:
                 if detection.entity_type == self.target:
-                    # Passe à l'état de sauvetage
-                    self.state = DroneState.RESCUE
+                    if self.target == DroneSemanticSensor.TypeEntity.WOUNDED_PERSON :
+                        self.state = DroneState.RESCUE
+                    elif self.target == DroneSemanticSensor.TypeEntity.RESCUE_CENTER :
+                        self.state = DroneState.TO_RESCUE_CENTER
                     break
 
         elif self.state == DroneState.RESCUE:
             # Déplacement vers la personne blessée
             command = self.move_to_target(semantic_sensor)
-
             # Mise à jour du chemin
-            self.path.append(self.gps_values())
-
-        elif self.state == DroneState.STOPPED:
-            command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0, "grasper": 1}
+            self.draw_path()
 
         elif self.state == DroneState.RETURN:
+            self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
             command = self.follow_path()
-
             # Vérifier la détection d'une zone de secours
             for detection in semantic_sensor:
                 if detection.entity_type == self.target:
-                    # Trouve la zone de secours
-                    if detection.distance < 200:
-                        self.state = DroneState.TO_RESCUE_CENTER
+                    self.state = DroneState.TO_RESCUE_CENTER
                     break
 
         elif self.state == DroneState.TO_RESCUE_CENTER:
-            command = self.move_to_target(semantic_sensor, min_speed=0.3)
-            command["grasper"] = 1
+            
+            command = self.move_to_target(semantic_sensor)            
+            
+        elif self.state == DroneState.STOPPED:
+            command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0}
+            self.grasp = 0
+            self.state = DroneState.BACK_HOME
 
-                        # Vérifier la détection d'une zone de secours
-            for detection in semantic_sensor:
-                if detection.entity_type == self.target:
-                    # Trouve la zone de secours
-                    if detection.distance < 100:
-                        self.state = DroneState.LOAD_RESCUE_CENTER
-                    break
-
-        elif self.state == DroneState.LOAD_RESCUE_CENTER:
-            # TODO
-            pass
-
+        elif self.state == DroneState.BACK_HOME:
+            #il n'existe pas de DroneSemanticSensor.TypeEntity.RETURN_AREA
+            command = self.return_home()
+            
+        
+        command["grasper"] = self.grasp
         print(command)
-        print(f"State : {self.state}\n")
-
+        print(f"State : {self.state}, target : {self.target}\n")
 
         return command
 
@@ -123,12 +119,12 @@ class MyDroneBasicNavigation(DroneAbstract):
         drone_orientation = compass_sensor.get_sensor_values()
 
         # Paramètres
-        safety_margin = 50  # Distance minimale pour éviter les obstacles
-        lateral_margin = 80
-        coherence_threshold = 60  # Seuil de différence entre rayons voisins
-        alignment_weight = 0.8  # Pondération pour aligner la direction avec l'orientation
-        min_angle = -7 / 10 * np.pi  # Angle minimal pour les rayons acceptés
-        max_angle = 7 / 10 * np.pi  # Angle maximal pour les rayons acceptés
+        safety_margin = 60  # Distance minimale pour éviter les obstacles
+        lateral_margin = 60
+        coherence_threshold = 50  # Seuil de différence entre rayons voisins
+        alignment_weight = 0.9  # Pondération pour aligner la direction avec l'orientation
+        min_angle = -8 / 10 * np.pi  # Angle minimal pour les rayons acceptés
+        max_angle = 8/ 10 * np.pi  # Angle maximal pour les rayons acceptés
 
         # Indices des rayons latéraux gauche et droit
         left_lateral_angle = np.pi / 2
@@ -165,7 +161,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         if best_index is None:
             # Aucun rayon sécurisé trouvé, comportement par défaut
             command["forward"] = 0.0
-            command["rotation"] = 0.1
+            command["rotation"] = 0.0
             return command
 
         # Rayon choisi
@@ -191,11 +187,10 @@ class MyDroneBasicNavigation(DroneAbstract):
             command["lateral"] = -0.15
 
         # Commande de rotation pour aligner le drone avec l'angle cible
-        command["rotation"] = self.rotate_to_angle(target_angle, angular_vel_controller=0.20, angle_tolerance=0.02)
+        command["rotation"] += self.rotate_to_angle(target_angle)
 
         # Avancer dans la direction choisie
-        command["forward"] = 0.15
-
+        command["forward"] = 0.16
         return command
 
 
@@ -211,20 +206,23 @@ class MyDroneBasicNavigation(DroneAbstract):
         """
 
         command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0}
+        
+        if self.grasp : 
+            min_speed = 0.6 # le drone est plus lourd
+        
+        shortest_distance = float('+inf')
 
         # Récupérer les données du capteur sémantique
         target_data = None
         for detection in semantic_sensor:
-            print(detection)
-            if detection.entity_type == self.target and not detection.grasped:
+            if detection.entity_type == self.target and detection.distance < shortest_distance :
                 target_data = detection
-                break
+                
 
         if target_data is None:
             # Si la cible n'est pas détectée, retourner à l'exploration
-            print("Cible perdue, retour à l'exploration.")
-            self.target = DroneSemanticSensor.TypeEntity.WOUNDED_PERSON
             self.state = DroneState.EXPLORE
+            command["forward"] = 0.1
             return command
 
         # Récupérer les informations de la cible
@@ -232,22 +230,25 @@ class MyDroneBasicNavigation(DroneAbstract):
         target_angle = target_data.angle        # Angle vers la cible
 
         print(f"target distance : {target_distance}\n")
+        
+        command["rotation"] += self.rotate_to_angle(target_angle, angular_vel_controller=0.25)
 
-        # Contrôler la rotation pour s'aligner avec la cible
-        angle_tolerance = 0.05
-        command["rotation"] = self.rotate_to_angle(target_angle, angular_vel_controller=0.3, angle_tolerance=angle_tolerance)
 
-        # Avancer vers la cible si aligné
-        if abs(target_angle) <= angle_tolerance:
-            command["forward"] = min(min_speed, target_distance / 100)  # Réduire la vitesse près de la cible
+        command["forward"] = min(min_speed, target_distance / 100.0)  # Réduire la vitesse près de la cible
 
         # Vérifier si la cible est atteinte
-        if target_distance < 30:  # Seuil pour attraper la cible
-            print("Personne blessée attrapée!")
-            command["forward"] = 0.0
-            self.state = DroneState.RETURN
-            self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
-            command["grasper"] = 1
+        if target_distance < 30:  # Seuil pour attraper/lacher la cible
+            
+            if self.target == DroneSemanticSensor.TypeEntity.WOUNDED_PERSON :
+                print("Personne blessée attrapée!")
+                command["forward"] = 0.0
+                self.state = DroneState.RETURN
+                self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
+                self.grasp = 1
+                
+            elif self.target == DroneSemanticSensor.TypeEntity.RESCUE_CENTER :
+                command["forward"] = 0.0
+                self.state = DroneState.STOPPED
 
         return command
 
@@ -298,19 +299,19 @@ class MyDroneBasicNavigation(DroneAbstract):
         pos_target = self.path[self.path_id]
 
         # Rotation vers la cible
-        command["rotation"] = self.rotate_to_target(pos_target, angular_vel_contoller=0.2, angle_tolerance=0.1)
+        command["rotation"] = self.rotate_to_target(pos_target, angular_vel_contoller=0.2, angle_tolerance=0.3)
 
         # Avancer vers la cible
-        command["forward"] = 0.4
+        command["forward"] = 0.5
 
         # Vérifier si on est arrivé au dernier point du chemin
         if self.path_id == 0:
-            self.state = DroneState.STOPPED
+            self.state = DroneState.TO_RESCUE_CENTER
             self.path_id = None
 
         return command
 
-    def rotate_to_target(self, target_pos, angular_vel_contoller=0.2, angle_tolerance=0.1) -> float:
+    def rotate_to_target(self, target_pos, angular_vel_contoller=0.15, angle_tolerance=0.3) -> float:
         """
         Fonction de rotation vers une cible.
 
@@ -324,12 +325,12 @@ class MyDroneBasicNavigation(DroneAbstract):
         """
         # Calculer l'angle vers la cible
         target_angle = math.atan2(target_pos[1] - self.gps_values()[1], target_pos[0] - self.gps_values()[0])
-        target_angle -= self.compass_values()
+        target_angle = normalize_angle(target_angle - self.compass_values())
 
         # Rotaion vers la cible
         return self.rotate_to_angle(target_angle, angular_vel_controller=angular_vel_contoller, angle_tolerance=angle_tolerance)
 
-    def rotate_to_angle(self, target_angle, angular_vel_controller=0.2, angle_tolerance=0.1) -> float:
+    def rotate_to_angle(self, target_angle, angular_vel_controller=0.15, angle_tolerance=0.3) -> float:
         """
         Donne une valeur de rotation pour se mettre à l'angle souhaité
 
@@ -342,18 +343,75 @@ class MyDroneBasicNavigation(DroneAbstract):
             float: La valeur de rotation
         """
         if abs(target_angle) > angle_tolerance:
-            rotation = angular_vel_controller if target_angle > 0 else -angular_vel_controller
+            print (f"target angle : {target_angle}")
+            if (target_angle > 0) :
+                rotation = angular_vel_controller + target_angle * 0.01
+            else :
+                rotation = - angular_vel_controller + target_angle * 0.01
         else:
             rotation = 0.0
 
         return rotation
+    
+    def draw_path(self, threshold = 50) :
+        
+        position = self.gps_values()
+        
+        if self.path :    
+            last_position = self.path[-1]
+            
+            distance = math.sqrt((position[0] - last_position[0]) ** 2 + (position[1] - last_position[1]) ** 2)
+            
+            print(f"Distance : {distance}")
+            
+            if abs(distance) > threshold:
+                print(f"new position : {position}")
+                self.path.append(position)
+        
+        #première valeur     
+        else : 
+            self.path.append(position)
+    
+    def return_home(self):
+        command = {"forward": 0.0,
+                "lateral": 0.0,
+                "rotation": 0.0,}
+
+
+        # Vérifie que le chemin contient au moins un point
+        if not self.path:
+            print("Chemin vide, impossible de retourner à la maison")
+            self.state = DroneState.EXPLORE
+            return command
+
+        # Récupère la première position du chemin
+        target_position = self.path[0]
+
+        # Coordonnées actuelles
+        gps_x, gps_y = self.gps_values()[0], self.gps_values()[1]
+
+        # Distance à la cible
+        distance = math.sqrt((gps_x - target_position[0]) ** 2 + (gps_y - target_position[1]) ** 2)
+
+        # Si trop proche, passe à l'étape suivante
+        too_close_threshold = 50
+        if distance < too_close_threshold:
+            print("Drone arrivé au point de départ")
+            return command
+
+        # Ajuste la rotation pour pointer vers la cible
+        command["rotation"] = self.rotate_to_target(target_position, angular_vel_contoller=0.25, angle_tolerance=0.1)
+
+        # Avance vers la cible
+        command["forward"] = 0.1
+
+        return command
 
 
 class DroneState(Enum):
     EXPLORE = 1
     RESCUE = 2
-    STOPPED = 3
-    GRASP = 4
-    RETURN = 5
-    TO_RESCUE_CENTER = 6
-    LOAD_RESCUE_CENTER = 7
+    RETURN = 3
+    TO_RESCUE_CENTER = 4
+    STOPPED = 5
+    BACK_HOME = 6
