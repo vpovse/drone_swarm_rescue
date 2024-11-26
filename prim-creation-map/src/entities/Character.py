@@ -4,6 +4,8 @@ from shapes.Picture import ModifiablePicture
 class Character(ModifiablePicture, DefaultEntity):
     MAX = 1000
     def __init__(self, x, y):
+        x = int(x)
+        y = int(y)
         super().__init__("images/character.png", x, y)
 
     def is_character(self):
@@ -11,7 +13,7 @@ class Character(ModifiablePicture, DefaultEntity):
     
     def get_dict(self):
         return {
-            "x": self.x(),
-            "y": self.y(),
+            "x": int(self.x()),
+            "y": int(self.y()),
             "path" : []
         }

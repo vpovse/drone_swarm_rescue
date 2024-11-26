@@ -8,6 +8,10 @@ from PyQt5.QtCore import QLineF
 class MovingCharacter(ModifiableLine, DefaultEntity):
     MAX = 1000
     def __init__(self, x1, y1, x2, y2):
+        x1 = int(x1)
+        y1 = int(y1)
+        x2 = int(x2)
+        y2 = int(y2)
         super().__init__(QLineF(x1, y1, x2, y2), YELLOW)
 
     def is_moving_character(self):
@@ -15,10 +19,10 @@ class MovingCharacter(ModifiableLine, DefaultEntity):
 
     def get_dict(self):
         return {
-            "x": self.x1(),
-            "y": self.y1(),
+            "x": int(self.x1()),
+            "y": int(self.y1()),
             "path" : {
-                "x": self.x2(),
-                "y": self.y2()
+                "x": int(self.x2()),
+                "y": int(self.y2())
             }
         }

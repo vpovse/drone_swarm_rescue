@@ -6,8 +6,12 @@ from PyQt5.QtCore import QLineF
 
 
 class Wall(ModifiableLine, DefaultEntity):
+    MAX = 1000
     def __init__(self, x1, y1, x2, y2):
-        MAX = 1000
+        x1 = int(x1)
+        y1 = int(y1)
+        x2 = int(x2)
+        y2 = int(y2)
         super().__init__(QLineF(x1, y1, x2, y2), BLACK)
 
 
@@ -16,8 +20,8 @@ class Wall(ModifiableLine, DefaultEntity):
 
     def get_dict(self):
         return {
-            "x1": self.x1(),
-            "y1": self.y1(),
-            "x2": self.x2(),
-            "y2": self.y2()
+            "x1": int(self.x1()),
+            "y1": int(self.y1()),
+            "x2": int(self.x2()),
+            "y2": int(self.y2())
         }
