@@ -30,6 +30,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         self.path_id = None
         self.path = []
         self.grasp = 0
+        self.MAX_SPEED = 0.3
 
     def define_message_for_all(self):
         """
@@ -72,7 +73,7 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         elif self.state == DroneState.RETURN:
             self.target = DroneSemanticSensor.TypeEntity.RESCUE_CENTER
-            command = self.follow_path()
+            command = self.follow_path(lidar_sensor, compass_sensor)
             # Vérifier la détection d'une zone de secours
             for detection in semantic_sensor:
                 if detection.entity_type == self.target:
@@ -84,7 +85,7 @@ class MyDroneBasicNavigation(DroneAbstract):
             command = self.move_to_target(semantic_sensor)            
             
         elif self.state == DroneState.STOPPED:
-            command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0}
+            command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.8}
             self.grasp = 0
             self.state = DroneState.BACK_HOME
 
@@ -121,14 +122,10 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Paramètres
         safety_margin = 60  # Distance minimale pour éviter les obstacles
         lateral_margin = 60
-        coherence_threshold = 50  # Seuil de différence entre rayons voisins
-        alignment_weight = 0.9  # Pondération pour aligner la direction avec l'orientation
+        coherence_threshold = 80  # Seuil de différence entre rayons voisins
+        alignment_weight = 0.5  # Pondération pour aligner la direction avec l'orientation
         min_angle = -8 / 10 * np.pi  # Angle minimal pour les rayons acceptés
         max_angle = 8/ 10 * np.pi  # Angle maximal pour les rayons acceptés
-
-        # Indices des rayons latéraux gauche et droit
-        left_lateral_angle = np.pi / 2
-        right_lateral_angle = -np.pi / 2
 
         # Recherche du meilleur rayon
         best_score = float('-inf')
@@ -166,35 +163,23 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         # Rayon choisi
         target_angle = ray_angles[best_index]
-
-        # Ajustement pour éviter les obstacles proches latéralement
-        left_distance = None
-        right_distance = None
-
-        for i in range(len(values)):
-            relative_angle = normalize_angle(ray_angles[i] - drone_orientation)
-            if abs(relative_angle - left_lateral_angle) < 0.40:  # Vérification angle latéral gauche
-                left_distance = values[i]
-            if abs(relative_angle - right_lateral_angle) < 0.40:  # Vérification angle latéral droit
-                right_distance = values[i]
-
-        # Si le mur est proche sur la gauche, décaler à droite
-        if left_distance is not None and left_distance < lateral_margin:
-            command["lateral"] = 0.15
-
-        # Si le mur est proche sur la droite, décaler à gauche
-        if right_distance is not None and right_distance < lateral_margin:
-            command["lateral"] = -0.15
+        target_distance = values[best_index]
+            
+        command["lateral"] += self.adjust_lateral_movement(values, ray_angles, drone_orientation)
 
         # Commande de rotation pour aligner le drone avec l'angle cible
         command["rotation"] += self.rotate_to_angle(target_angle)
 
         # Avancer dans la direction choisie
-        command["forward"] = 0.16
+        command["forward"] = target_distance * 0.0006
+        
+        if command ["forward"] > self.MAX_SPEED :
+            command["forward"] = self.MAX_SPEED 
+        
         return command
 
 
-    def move_to_target(self, semantic_sensor, min_speed=0.2):
+    def move_to_target(self, semantic_sensor, min_speed=0.1):
         """
         Déplace le drone vers une cible détectée par le capteur sémantique.
 
@@ -206,10 +191,10 @@ class MyDroneBasicNavigation(DroneAbstract):
         """
 
         command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0}
-        
+                
         if self.grasp : 
-            min_speed = 0.6 # le drone est plus lourd
-        
+            min_speed = 0.5 # le drone est plus lourd
+
         shortest_distance = float('+inf')
 
         # Récupérer les données du capteur sémantique
@@ -222,7 +207,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         if target_data is None:
             # Si la cible n'est pas détectée, retourner à l'exploration
             self.state = DroneState.EXPLORE
-            command["forward"] = 0.1
+            command["forward"] = 0.0
             return command
 
         # Récupérer les informations de la cible
@@ -231,10 +216,11 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         print(f"target distance : {target_distance}\n")
         
-        command["rotation"] += self.rotate_to_angle(target_angle, angular_vel_controller=0.25)
+        command["rotation"] += self.rotate_to_angle(target_angle)
 
 
         command["forward"] = min(min_speed, target_distance / 100.0)  # Réduire la vitesse près de la cible
+        
 
         # Vérifier si la cible est atteinte
         if target_distance < 30:  # Seuil pour attraper/lacher la cible
@@ -252,7 +238,7 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         return command
 
-    def follow_path(self):
+    def follow_path(self, lidar_sensor, compass_sensor):
         command = {"forward": 0.0,
                   "lateral": 0.0,
                   "rotation": 0.0,
@@ -311,7 +297,7 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         return command
 
-    def rotate_to_target(self, target_pos, angular_vel_contoller=0.15, angle_tolerance=0.3) -> float:
+    def rotate_to_target(self, target_pos, angular_vel_contoller=0.15, angle_tolerance=0.2) -> float:
         """
         Fonction de rotation vers une cible.
 
@@ -323,14 +309,13 @@ class MyDroneBasicNavigation(DroneAbstract):
         Returns:
             float: La valeur de rotation.
         """
-        # Calculer l'angle vers la cible
-        target_angle = math.atan2(target_pos[1] - self.gps_values()[1], target_pos[0] - self.gps_values()[0])
-        target_angle = normalize_angle(target_angle - self.compass_values())
+                
+        target_angle = self.calculate_target_angle(target_pos)
 
         # Rotaion vers la cible
         return self.rotate_to_angle(target_angle, angular_vel_controller=angular_vel_contoller, angle_tolerance=angle_tolerance)
 
-    def rotate_to_angle(self, target_angle, angular_vel_controller=0.15, angle_tolerance=0.3) -> float:
+    def rotate_to_angle(self, target_angle, angular_vel_controller=0.18, angle_tolerance=0.2) -> float:
         """
         Donne une valeur de rotation pour se mettre à l'angle souhaité
 
@@ -343,17 +328,21 @@ class MyDroneBasicNavigation(DroneAbstract):
             float: La valeur de rotation
         """
         if abs(target_angle) > angle_tolerance:
+            
+            #rotation = target_angle * 0.1
             print (f"target angle : {target_angle}")
+
             if (target_angle > 0) :
                 rotation = angular_vel_controller + target_angle * 0.01
             else :
                 rotation = - angular_vel_controller + target_angle * 0.01
         else:
             rotation = 0.0
+            
 
         return rotation
     
-    def draw_path(self, threshold = 50) :
+    def draw_path(self, threshold = 40) :
         
         position = self.gps_values()
         
@@ -371,6 +360,73 @@ class MyDroneBasicNavigation(DroneAbstract):
         #première valeur     
         else : 
             self.path.append(position)
+            
+    def calculate_target_angle(self, target_pos):
+        """
+        Calcule l'angle cible entre la position actuelle et une position cible,
+        puis le normalise par rapport à la boussole.
+        
+        Args:
+            target_pos (tuple): La position cible sous la forme (x, y).
+        
+        Returns:
+            float: L'angle normalisé vers la cible.
+        """
+        # Calcul de l'angle vers la position cible
+        gps_x, gps_y = self.gps_values()
+        target_angle = math.atan2(target_pos[1] - gps_y, target_pos[0] - gps_x)
+        
+        # Normalisation de l'angle par rapport à la boussole
+        current_orientation = self.compass_values()
+        normalized_angle = normalize_angle(target_angle - current_orientation)
+        
+        return normalized_angle
+
+    def adjust_lateral_movement(self, values, ray_angles, drone_orientation, lateral_margin = 60):
+        """
+        Ajuste le mouvement latéral du drone en fonction des distances mesurées sur les côtés gauche et droit.
+
+        Args:
+            values (list): Distances mesurées par les capteurs.
+            ray_angles (list): Angles correspondants des rayons des capteurs.
+            drone_orientation (float): Orientation actuelle du drone.
+            left_lateral_angle (float): Angle pour vérifier la proximité latérale gauche.
+            right_lateral_angle (float): Angle pour vérifier la proximité latérale droite.
+            lateral_margin (float): Distance seuil pour déterminer si le drone doit se décaler.
+
+        Returns:
+            dict: Commande contenant un ajustement latéral.
+        """
+        
+        left_lateral_angle = np.pi / 2
+        right_lateral_angle = -np.pi / 2
+        
+        
+        
+        # Initialisation des distances
+        left_distance = None
+        right_distance = None
+
+        # Analyse des rayons
+        for i in range(len(values)):
+            relative_angle = normalize_angle(ray_angles[i] - drone_orientation)
+            if abs(relative_angle - left_lateral_angle) < np.pi / 8:  # Vérification angle latéral gauche
+                left_distance = values[i]
+            if abs(relative_angle - right_lateral_angle) < np.pi / 8:  # Vérification angle latéral droit
+                right_distance = values[i]
+                
+        command = 0
+
+        # Si le mur est proche sur la gauche, décaler à droite
+        if left_distance is not None and left_distance < lateral_margin:
+            command = 0.15
+
+        # Si le mur est proche sur la droite, décaler à gauche
+        if right_distance is not None and right_distance < lateral_margin:
+            command = -0.15
+
+        return command
+
     
     def return_home(self):
         command = {"forward": 0.0,
@@ -402,8 +458,11 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Ajuste la rotation pour pointer vers la cible
         command["rotation"] = self.rotate_to_target(target_position, angular_vel_contoller=0.25, angle_tolerance=0.1)
 
-        # Avance vers la cible
-        command["forward"] = 0.1
+        if (abs(self.calculate_target_angle(target_position)) > 2) :
+            command["forward"] = 0.0
+        else :
+            # Avance vers la cible
+            command["forward"] = 0.1
 
         return command
 
