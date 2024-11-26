@@ -16,7 +16,7 @@ from entities.ReturnArea import ReturnArea
 from entities.RescueCenter import RescueCenter
 from entities.Drone import Drone
 
-from mapgen.jinja import generate_map
+from mapgen.jinja import generate_map, check_json
 
 
 DEFAULT_NAME = "Unsaved*"
@@ -29,7 +29,6 @@ DEFAULT_JSON = {
         "width" : 0,
         "height" : 0
     },
-    "kill_zone" : {},
     "persons" : [
     ],
     "drones" : [],
@@ -171,7 +170,6 @@ class DrawArea(QGraphicsView):
             self.addCharacter(x, y)
         elif self.chosen_entity == "Drone":
             self.addDrone(x, y)
-            # self.addMovingCharacter(x, y)
         elif self.chosen_entity == "NoComZone":
             self.addNoComZone(x, y)
         elif self.chosen_entity == "KillZone":
@@ -187,19 +185,23 @@ class DrawArea(QGraphicsView):
         return len(self.displayed_entities) == 0
 
     def get_json(self) -> dict:
-        dic = DEFAULT_JSON
+        # To copy the DEFAULT_JSON, do not remove
+        def copy():
+            return DEFAULT_JSON.copy()
+        dic = copy()
+        print(dic)
 
         dic["name"] = self.name
-        dic["size_area"]["x"] = self.sceneRect().width()
-        dic["size_area"]["y"] = self.sceneRect().height()
+        dic["size_area"]["width"] = int(self.sceneRect().width())
+        dic["size_area"]["height"] = int(self.sceneRect().height())
+
         for entity in self.displayed_entities:
             if entity.is_return_area():
-                print("Why is it here?")
                 dic["return_area"] = entity.get_dict()
             elif entity.is_rescue_center():
                 dic["rescue_center"] = entity.get_dict()
             elif entity.is_no_sensor_zone():
-                dic["no_sensor_zone"] = entity.get_dict()
+                dic["no_gps_zone"] = entity.get_dict()
             elif entity.is_kill_zone():
                 dic["kill_zone"] = entity.get_dict()
             elif entity.is_no_com_zone():
@@ -213,16 +215,57 @@ class DrawArea(QGraphicsView):
             elif entity.is_wall():
                 dic["walls"].append(entity.get_dict())
 
-        return dic
 
+        return dic
+    
+    def offset_dic(self, dic):
+        # Get height
+        width = dic["size_area"]["width"] / 2
+        height = dic["size_area"]["height"] / 2
+
+        # Put the 0, 0 in the middle of the map
+        dic["return_area"]["x"] -= width
+        dic["return_area"]["y"] -= height
+        dic["rescue_center"]["x"] -= width
+        dic["rescue_center"]["y"] -= height
+        dic["return_area"]["x"] -= width
+        dic["return_area"]["y"] -= height
+        if "no_gps_zone" in dic:
+            dic["no_gps_zone"]["x"] -= width
+            dic["no_gps_zone"]["y"] -= height
+        if "no_com_zone" in dic:
+            dic["no_com_zone"]["x"] -= width
+            dic["no_com_zone"]["y"] -= height
+        if "kill_zone" in dic:
+            dic["kill_zone"]["x"] -= width
+            dic["kill_zone"]["y"] -= height 
+        for pers in dic["persons"]:
+            pers["x"] -= width
+            pers["y"] -= height
+            for path in pers["path"]:
+                path["x"] -= width
+                path["y"] -= height
+        for drone in dic["drones"]:
+            drone["x"] -= width
+            drone["y"] -= height
+        for box in dic["boxes"]:
+            box["x"] -= width
+            box["y"] -= height
+        for wall in dic["walls"]:
+            wall["x"] -= width
+            wall["y"] -= height
+
+        return dic
 
     def save(self):
         # Set the name if not set yet
         if self.name == DEFAULT_NAME:
-            name = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
+            name = ("/home/garni/Documents/telecom-paris/se-3A/PRIM/Projet-Prim/prim-creation-map/maps/MapTemp", )
 
-            if name[0] == "":
-                return
+            # name = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
+
+            # if name[0] == "":
+            #     return
 
             self.name = os.path.basename(name[0])
             self.path = os.path.dirname(name[0])
@@ -232,7 +275,7 @@ class DrawArea(QGraphicsView):
 
         dic = self.get_json()
 
-        path = os.path.join(self.path, self.name)
+        path = os.path.join(self.path, self.name) + ".json"
         if os.path.exists(path):
             os.remove(path)
 
@@ -247,8 +290,13 @@ class DrawArea(QGraphicsView):
 
         dic = self.get_json()
 
-        print(dic)
-        generate_map(dic, os.path.join(self.path, self.name+".py"))
+        check = check_json(dic)
+        if check is True:
+            # print(dic)
+            dic = self.offset_dic(dic)
+            generate_map(dic, os.path.join(self.path, self.name+".py"))
+        else:
+            print(check)
 
 
 
