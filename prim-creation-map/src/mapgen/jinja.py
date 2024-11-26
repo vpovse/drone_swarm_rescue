@@ -112,7 +112,47 @@ example_data = {
     ]
 }
 
+def check_json(dictionnary : dict):
+        if "name" not in dictionnary:
+            return "Le nom de la map est manquant"
+        if dictionnary["name"] == "":
+            return "Le nom de la map ne peut pas être vide"
+        
+        if "timestep_limit" not in dictionnary:
+            return "La limite de temps est manquante"
+        if not dictionnary["timestep_limit"]:
+            return "La limite de temps n'est pas valide"
+        
+        if "walltime_limit" not in dictionnary:
+            return "La limite de temps est manquante"
+        if not dictionnary["walltime_limit"]:
+            return "La limite de temps n'est pas valide"
+
+        if "size_area" not in dictionnary:
+            return "La taille de la map est manquante"
+        if not dictionnary["size_area"]:
+            return "La taille de la map n'est pas valide"
+        
+        if "return_area" not in dictionnary:
+            return "La zone de retour est manquante"
+        if not dictionnary["return_area"]["width"] or not dictionnary["return_area"]["height"]:
+            return "La zone de retour n'est pas valide"
+
+        if "rescue_center" not in dictionnary:
+            return "Le centre de secours est manquant"
+        if not dictionnary["rescue_center"]["width"] or not dictionnary["rescue_center"]["height"]:
+            return "Le centre de secours n'est pas valide"
+        
+        if "drones" not in dictionnary:
+            return "Aucun drone placé"
+        if "persons" not in dictionnary:
+            return "Aucune personne à sauver"
+
+        return True  # All good
+        
+
 def generate_map(dictionnary : dict, output : str):
+    print(dictionnary["size_area"])
     # Load template and render it
     with open("src/mapgen/template.jinja", "r") as file:
         template = Template(file.read())
