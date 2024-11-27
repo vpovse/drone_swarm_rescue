@@ -123,9 +123,16 @@ class MyDroneBasicNavigation(DroneAbstract):
         safety_margin = 60  # Distance minimale pour éviter les obstacles
         lateral_margin = 60
         coherence_threshold = 60  # Seuil de différence entre rayons voisins
-        alignment_weight = 2 # Pondération pour aligner la direction avec l'orientation
+        alignment_weight = 1.5 # Pondération pour aligner la direction avec l'orientation
         min_angle = -8 / 10 * np.pi  # Angle minimal pour les rayons acceptés
         max_angle = 8/ 10 * np.pi  # Angle maximal pour les rayons acceptés
+
+        if not drone_orientation:
+            # No sensor, navigate without them
+            drone_orientation = 0
+            min_angle = -np.pi
+            max_angle = np.pi
+            
 
         # Recherche du meilleur rayon
         best_score = float('-inf')
@@ -246,6 +253,15 @@ class MyDroneBasicNavigation(DroneAbstract):
                   "lateral": 0.0,
                   "rotation": 0.0,
                   "grasper": 1}
+        
+        if self.gps_is_disabled():
+            command = self.navigate(lidar_sensor, compass_sensor)
+
+            # Augmenter la vitesse quand on tient qqn
+            command["grasper"] = 1
+            command["forward"] *= 2
+            command["rotation"] *= 2
+            return command
 
         # Si on peut perdre le grasp
         if not self.grasped_entities():
@@ -345,9 +361,12 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         return rotation
 
-    def draw_path(self, threshold = 40) :
-
+    def draw_path(self, threshold = 40):
         position = self.gps_values()
+
+        if position is None:
+            # No sensor, we can't do anything
+            return
 
         if self.path :
             last_position = self.path[-1]
