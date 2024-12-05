@@ -189,7 +189,6 @@ class DrawArea(QGraphicsView):
         def copy():
             return DEFAULT_JSON.copy()
         dic = copy()
-        print(dic)
 
         dic["name"] = self.name
         dic["size_area"]["width"] = int(self.sceneRect().width())

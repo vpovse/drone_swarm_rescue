@@ -48,6 +48,12 @@ class Ui(QMainWindow):
         file_menu.addAction("Suppr", self.draw_area.remove_last)
         file_menu.addAction("Exit", self.close)
 
+        debug_menu = self.menuBar().addMenu("&Debug")
+        debug_menu.addAction("Print Area", self.print_area)
+
+    def print_area(self):
+        print(self.draw_area.get_json())
+
     def setChosenEntity(self, name):
         self.draw_area.chosen_entity = name
 
