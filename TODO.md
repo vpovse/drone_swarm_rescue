@@ -1,8 +1,13 @@
 # TODO
 
-- __Se familiariser avec l'algorithme SLAM et son utilisation avec PythonRobotics :__
-- lien [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics)
-- Réunion mercredi 11 décembre 13H30
+- __Trois Algorithmes pour SLAM à faire:__
+    1. Mapping (Lidar to grid) @Théo
+    2. Path planning (D / A - STAR) @Mellila
+    3. Localisation (filtre kalman / complémentaire) @Valentin
+    4. Intégration @Valentin
+
+__A faire pour 28 et 29 dec__
+
 
 # Stratégie
 
