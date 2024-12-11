@@ -15,5 +15,7 @@ class Drone(ModifiablePicture, DefaultEntity):
         return {
             "x": int(self.x()),
             "y": int(self.y()),
-            "a": 0
+            "a": 0,
+            "height" : 0,
+            "width" : 0
         }

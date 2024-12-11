@@ -24,5 +24,7 @@ class MovingCharacter(ModifiableLine, DefaultEntity):
             "path" : {
                 "x": int(self.x2()),
                 "y": int(self.y2())
-            }
+            },
+            "width" : 0,
+            "height" : 0
         }

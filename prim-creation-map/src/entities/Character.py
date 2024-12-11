@@ -15,5 +15,7 @@ class Character(ModifiablePicture, DefaultEntity):
         return {
             "x": int(self.x()),
             "y": int(self.y()),
+            "width" : 0,
+            "height" : 0,
             "path" : []
         }

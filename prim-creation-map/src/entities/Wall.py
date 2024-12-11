@@ -20,8 +20,10 @@ class Wall(ModifiableLine, DefaultEntity):
 
     def get_dict(self):
         return {
-            "x1": int(self.x1()),
-            "y1": int(self.y1()),
+            "x": int(self.x1()),
+            "y": int(self.y1()),
             "x2": int(self.x2()),
-            "y2": int(self.y2())
+            "y2": int(self.y2()),
+            "width" : int(abs(self.x1() - self.x2())),
+            "height" : int(abs(self.y1() - self.y2()))
         }
