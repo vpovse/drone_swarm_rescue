@@ -14,6 +14,8 @@ class ModifiableRectangle(QGraphicsRectItem):
         self.setBrush(QBrush(color))
         self.resizingPart = None
         self.resizing = False
+        self.moving = False
+        self.moving_offset = (None, None)
         self.resize_handle_size = 8
 
     def hoverMoveEvent(self, event):
@@ -61,24 +63,45 @@ class ModifiableRectangle(QGraphicsRectItem):
         elif isCursorRight:
             self.resizingPart = "RIGHT"
 
-        super().hoverMoveEvent(event)
-
     def mousePressEvent(self, event):
         """Detect if the user is clicking on the resize area or moving the item"""
         if self.cursor().shape() in (Qt.SizeFDiagCursor, Qt.SizeBDiagCursor, Qt.SizeVerCursor, Qt.SizeHorCursor):
             self.resizing = True
+            self.moving = False
         else:
+            # Go in moving mode
             self.resizing = False
-        super().mousePressEvent(event)
+            self.moving = True
 
+            # Get the offset between the click and the rectangle
+            mouse_x = event.pos().x()
+            mouse_y = event.pos().y()
+            rect_x = self.rect().x()
+            rect_y = self.rect().y()
+            self.moving_offset = (mouse_x - rect_x, mouse_y - rect_y)
 
     def mouseMoveEvent(self, event):
         """Resize or move the rectangle"""
         if self.resizing:
             self.resize(event.pos().x(), event.pos().y())
         else:
-            # Move item
-            super().mouseMoveEvent(event)
+            self.move((event.pos().x(), event.pos().y()), self.moving_offset)
+
+    def move(self, dest, offset):
+        # Get the rectangle
+        rect = self.rect()
+        dest_x = dest[0]
+        dest_y = dest[1]
+        dist_origin_x = offset[0]
+        dist_origin_y = offset[1]
+
+        x = dest_x - dist_origin_x
+        y = dest_y - dist_origin_y
+
+        # Set the new rectangle
+        width = rect.width()
+        height = rect.height()
+        self.setRect(QRectF(x, y, width, height))
 
     def resize(self, x, y):
         """Resize the rectangle"""
@@ -124,9 +147,11 @@ class ModifiableRectangle(QGraphicsRectItem):
         # Set the adjusted rectangle with flipped coordinates if necessary
         self.setRect(QRectF(new_x, new_y, new_width, new_height))
 
+
     def mouseReleaseEvent(self, event):
         """Reset the resizing state on mouse release"""
         self.resizing = False
+        # print(self.rect())
         super().mouseReleaseEvent(event)
 
 
