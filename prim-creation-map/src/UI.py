@@ -124,8 +124,11 @@ class Ui(QMainWindow):
         self.draw_tabWidget.setTabText(self.draw_tabWidget.currentIndex(), self.draw_area.name)
 
     def load(self):
-        file = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
+        file = QFileDialog.getOpenFileName(self, 'Save file', '', 'JSON files (*.json)')
         file = file[0]
+
+        if file == '':
+            return
 
         with open(file, "r") as f:
             json_file = json.load(f)
