@@ -6,7 +6,7 @@ from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.entities.rescue_center import RescueCenter
 from spg_overlay.entities.return_area import ReturnArea
 from spg_overlay.entities.sensor_disablers import ZoneType
-from spg_overlay.entities.sensor_disablers import NoGpsZone
+from spg_overlay.entities.sensor_disablers import NoGpsZone, NoComZone, KillZone
 from spg_overlay.entities.wounded_person import WoundedPerson
 from spg_overlay.entities.normal_wall import NormalWall, NormalBox
 from spg_overlay.gui_map.closed_playground import ClosedPlayground
@@ -36,10 +36,10 @@ class {{ name.split('.')[0] }}(MapAbstract):
         self._no_gps_zone = NoGpsZone(size=({{ no_gps_zone.width }}, {{ no_gps_zone.height }}))
         self._no_gps_zone_pos = (({{ no_gps_zone.x }}, {{ no_gps_zone.y }}), 0)
         {% endif %} {% if no_com_zone %}
-        self._no_com_zone = NoGpsZone(size=({{ no_com_zone.width }}, {{ no_com_zone.height }}))
+        self._no_com_zone = NoComZone(size=({{ no_com_zone.width }}, {{ no_com_zone.height }}))
         self._no_com_zone_pos = (({{ no_com_zone.x }}, {{ no_com_zone.y }}), 0)
         {% endif %} {% if kill_zone %}
-        self._kill_zone = NoGpsZone(size=({{ kill_zone.width }}, {{ kill_zone.height }}))
+        self._kill_zone = KillZone(size=({{ kill_zone.width }}, {{ kill_zone.height }}))
         self._kill_zone_pos = (({{ kill_zone.x }}, {{ kill_zone.y }}), 0)
         {% endif %}
 

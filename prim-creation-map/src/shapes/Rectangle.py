@@ -1,16 +1,19 @@
 from PyQt5.QtWidgets import QGraphicsRectItem, QGraphicsItem
-from PyQt5.QtCore import Qt, QRectF, QPoint, QEvent
-from PyQt5.QtGui import QPen, QBrush, QMouseEvent
+from PyQt5.QtCore import Qt, QRectF
+from PyQt5.QtGui import QPen, QBrush
 
 
 
 
 class ModifiableRectangle(QGraphicsRectItem):
-    def __init__(self, rect, color):
+    def __init__(self, rect, color, border=False):
         super().__init__(rect)
         self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable | QGraphicsItem.ItemSendsGeometryChanges)
         self.setAcceptHoverEvents(True)
-        self.setPen(QPen(Qt.black, 2))
+        if border:
+            self.setPen(QPen(Qt.black, 2))
+        else:
+            self.setPen(QPen(Qt.black, -1))
         self.setBrush(QBrush(color))
         self.resizingPart = None
         self.resizing = False

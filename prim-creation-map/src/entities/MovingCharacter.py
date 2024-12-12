@@ -1,6 +1,6 @@
 from entities.DefaultEntity import DefaultEntity
 from shapes.Line import ModifiableLine
-from shapes.colors import YELLOW
+from shapes.colors import YELLOW_TRANS
 
 from PyQt5.QtCore import QLineF
 
@@ -12,7 +12,7 @@ class MovingCharacter(ModifiableLine, DefaultEntity):
         y1 = int(y1)
         x2 = int(x2)
         y2 = int(y2)
-        super().__init__(QLineF(x1, y1, x2, y2), YELLOW)
+        super().__init__(QLineF(x1, y1, x2, y2), YELLOW_TRANS)
 
     def is_moving_character(self):
         return True

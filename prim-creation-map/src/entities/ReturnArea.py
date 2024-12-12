@@ -1,6 +1,6 @@
 from entities.DefaultEntity import DefaultEntity
 from shapes.Rectangle import ModifiableRectangle
-from shapes.colors import BLUE
+from shapes.colors import BLUE_TRANS
 
 from PyQt5.QtCore import QRectF
 
@@ -11,7 +11,7 @@ class ReturnArea(ModifiableRectangle, DefaultEntity):
         y = int(y)
         w = int(w)
         h = int(h)
-        super().__init__(QRectF(x, y, w, h), BLUE)
+        super().__init__(QRectF(x, y, w, h), BLUE_TRANS)
 
     def is_return_area(self):
         return True

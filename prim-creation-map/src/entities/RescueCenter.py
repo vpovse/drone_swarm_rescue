@@ -11,7 +11,7 @@ class RescueCenter(ModifiableRectangle, DefaultEntity):
         y = int(y)
         w = int(w)
         h = int(h)
-        super().__init__(QRectF(x, y, w, h), RED)
+        super().__init__(QRectF(x, y, w, h), RED, border=True)
 
     def is_rescue_center(self):
         return True

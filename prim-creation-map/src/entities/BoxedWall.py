@@ -12,7 +12,7 @@ class BoxedWall(ModifiableRectangle, DefaultEntity):
         y = int(y)
         w = int(w)
         h = int(h)
-        super().__init__(QRectF(x, y, w, h), EMPTY)
+        super().__init__(QRectF(x, y, w, h), EMPTY, border=True)
 
     def is_boxed_wall(self):
         return True

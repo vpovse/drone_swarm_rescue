@@ -1,6 +1,6 @@
 from entities.DefaultEntity import DefaultEntity
 from shapes.Rectangle import ModifiableRectangle
-from shapes.colors import PINK
+from shapes.colors import PINK_TRANS
 
 from PyQt5.QtCore import QRectF
 
@@ -11,7 +11,7 @@ class KillZone(ModifiableRectangle, DefaultEntity):
         y = int(y)
         w = int(w)
         h = int(h)
-        super().__init__(QRectF(x, y, w, h), PINK)
+        super().__init__(QRectF(x, y, w, h), PINK_TRANS)
 
     def is_kill_zone(self):
         return True

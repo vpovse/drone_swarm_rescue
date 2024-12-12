@@ -140,14 +140,14 @@
              <item>
               <widget class="QPushButton" name="rescue_center_button">
                <property name="text">
-                <string>Zone début</string>
+                <string>Secours</string>
                </property>
               </widget>
              </item>
              <item>
               <widget class="QPushButton" name="return_area_button">
                <property name="text">
-                <string>Secours</string>
+                <string>Zone de retour</string>
                </property>
               </widget>
              </item>
