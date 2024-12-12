@@ -124,21 +124,28 @@ class Ui(QMainWindow):
             self.addNewTab(name=json_file["name"])
             for key in json_file:
                 dic = json_file[key]
+                print("------------")
+                print(key)
+                print(dic)
                 if key in ["name", "timestep_limit", "walltime_limit"]:
                     pass
                 elif key in ["size_area"]:
                     self.width_spinBox.setValue(json_file["size_area"]["width"])
                     self.height_spinBox.setValue(json_file["size_area"]["height"])
-                elif key in ["walls"]:
+                elif key in ["walls"]: # wall
                     for real_dic in dic:
                         self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
                         self.draw_area.scene().items()[0].setDest(real_dic["x2"], real_dic["y2"])
                 else:
                     if isinstance(dic, list):
-                        for real_dic in dic:
-                            self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
-                    else:
-                        self.draw_area.addEntity(dic["x"], dic["y"], entity=key)
+                        if key in ["boxes"]: # Box wall
+                            for real_dic in dic:
+                                self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key, size=(real_dic["width"], real_dic["height"]))
+                        else: # Perso and drones
+                            for real_dic in dic:
+                                self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
+                    else: # Special zones
+                        self.draw_area.addEntity(dic["x"], dic["y"], entity=key, size=(dic["width"], dic["height"]))
 
     def export(self):
         self.save()

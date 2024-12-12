@@ -90,8 +90,8 @@ class DrawArea(QGraphicsView):
         wall = Wall(x, y, x, y)
         self.add(wall)
 
-    def addBoxedWall(self, x, y):
-        wall = BoxedWall(x, y, x, y)
+    def addBoxedWall(self, x, y, w=0, h=0):
+        wall = BoxedWall(x, y, w, h)
         self.add(wall)
 
     def addCharacter(self, x, y):
@@ -102,44 +102,44 @@ class DrawArea(QGraphicsView):
         character = Character(x, y)
         self.add(character)
 
-    def addNoComZone(self, x, y):
+    def addNoComZone(self, x, y, w=0, h=0):
         if self.nbNoComZone > NoComZone.MAX:
             return
         self.nbNoComZone += 1
 
-        zone = NoComZone(x, y, 0, 0)
+        zone = NoComZone(x, y, w, h)
         self.add(zone)
 
-    def addKillZone(self, x, y):
+    def addKillZone(self, x, y, w=0, h=0):
         if self.nbKillZone > KillZone.MAX:
             return
         self.nbKillZone += 1
 
-        zone = KillZone(x, y, 0, 0)
+        zone = KillZone(x, y, w, h)
         self.add(zone)
 
-    def addNoSensorZone(self, x, y):
+    def addNoSensorZone(self, x, y, w=0, h=0):
         if self.nbNoSensorZone > NoSensorZone.MAX:
             return
         self.nbNoSensorZone += 1
 
-        zone = NoSensorZone(x, y, 0, 0)
+        zone = NoSensorZone(x, y, w, h)
         self.add(zone)
 
-    def addReturnArea(self, x, y):
+    def addReturnArea(self, x, y, w=0, h=0):
         if self.nbReturnArea > ReturnArea.MAX:
             return
         self.nbReturnArea += 1
 
-        zone = ReturnArea(x, y, 0, 0)
+        zone = ReturnArea(x, y, w, h)
         self.add(zone)
 
-    def addRescueCenter(self, x, y):
+    def addRescueCenter(self, x, y, w=0, h=0):
         if self.nbRescueCenter > RescueCenter.MAX:
             return
         self.nbRescueCenter += 1
 
-        zone = RescueCenter(x, y, 0, 0)
+        zone = RescueCenter(x, y, w, h)
         self.add(zone)
 
     def addDrone(self, x, y):
@@ -162,29 +162,34 @@ class DrawArea(QGraphicsView):
         for entity in self.items():
             self.remove(entity)
 
-    def addEntity(self, x, y, entity=None):
+    def addEntity(self, x, y, entity=None, size=(0, 0)):
         # Set the entity to take into account or not
         if entity is not None:
             self.chosen_entity = entity
+        
+        w = size[0]
+        h = size[1]
+
+        print(entity, self.chosen_entity)
 
         if self.chosen_entity == "walls":
             self.addWall(x, y)
         elif self.chosen_entity == "boxes":
-            self.addBoxedWall(x, y)
+            self.addBoxedWall(x, y, w, h)
         elif self.chosen_entity == "persons":
             self.addCharacter(x, y)
         elif self.chosen_entity == "drones":
             self.addDrone(x, y)
         elif self.chosen_entity == "no_com_zone":
-            self.addNoComZone(x, y)
+            self.addNoComZone(x, y, w, h)
         elif self.chosen_entity == "kill_zone":
-            self.addKillZone(x, y)
+            self.addKillZone(x, y, w, h)
         elif self.chosen_entity == "no_gps_zone":
-            self.addNoSensorZone(x, y)
+            self.addNoSensorZone(x, y, w, h)
         elif self.chosen_entity == "return_area":
-            self.addReturnArea(x, y)
+            self.addReturnArea(x, y, w, h)
         elif self.chosen_entity == "rescue_center":
-            self.addRescueCenter(x, y)
+            self.addRescueCenter(x, y, w, h)
         else:
             raise(Exception(f"Unexpected value to addEntity, got {entity} and {self.chosen_entity}"))
 
