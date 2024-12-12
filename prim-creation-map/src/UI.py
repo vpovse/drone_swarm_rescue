@@ -1,7 +1,9 @@
 import json
 import os
 from PyQt5 import uic
-from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QFileDialog
+from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QFileDialog, QShortcut, QAction
+from  PyQt5.QtGui import QKeySequence
+
 
 
 
@@ -50,6 +52,13 @@ class Ui(QMainWindow):
         file_menu.addAction("Import...", self.load)
         file_menu.addSeparator()
         file_menu.addAction("Exit", self.close)
+
+        # Associated shortcut
+        QShortcut(QKeySequence("Ctrl+N"), self).activated.connect(self.addNewTab)
+        QShortcut(QKeySequence("Ctrl+S"), self).activated.connect(self.save)
+        QShortcut(QKeySequence("Ctrl+Shift+S"), self).activated.connect(self.export)
+        QShortcut(QKeySequence("Ctrl+O"), self).activated.connect(self.load)
+        QShortcut(QKeySequence("Ctrl+Shift+W"), self).activated.connect(self.close)
 
         debug_menu = self.menuBar().addMenu("&Debug")
         debug_menu.addAction("Print Area", self.print_area)
