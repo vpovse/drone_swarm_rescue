@@ -291,7 +291,8 @@ class DrawArea(QGraphicsView):
 
         check = check_json(dic)
         if check is True:
-            generate_map(dic, os.path.join(self.path, self.name+".py"))
+            python_file_name = self.name.split('.')[0] + ".py"
+            generate_map(dic, os.path.join(self.path, python_file_name))
         else:
             print(check)
 
