@@ -152,7 +152,6 @@ def check_json(dictionnary : dict):
         
 
 def generate_map(dictionnary : dict, output : str):
-    print(dictionnary["size_area"])
     # Load template and render it
     with open("src/mapgen/template.jinja", "r") as file:
         template = Template(file.read())

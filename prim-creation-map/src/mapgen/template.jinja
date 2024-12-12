@@ -15,7 +15,7 @@ from spg_overlay.reporting.evaluation import ZonesConfig
 from spg_overlay.utils.misc_data import MiscData
 from spg_overlay.utils.pose import Pose
 
-class {{ name }}(MapAbstract):
+class {{ name.split('.')[0] }}(MapAbstract):
     def __init__(self, zones_config: ZonesConfig = ()):
         super().__init__(zones_config)
         self._max_timestep_limit = {{ timestep_limit }}
@@ -62,11 +62,11 @@ class {{ name }}(MapAbstract):
 
 
         self._drones_pos = [
-            {% for drone in drone %}
+            {% for drone in drones %}
             (({{ drone.x }}, {{ drone.y }}), {{ drone.a }}),
             {% endfor %}
         ]
-        self._number_drones = {{ drone | length }}
+        self._number_drones = {{ drones | length }}
         self._drones: List[DroneAbstract] = []
 
 
@@ -125,7 +125,7 @@ def add_boxes(playground):
 def add_walls(playground):
     {% if not walls %}pass{% endif %}
     {% for wall in walls %}
-    wall = NormalWall(pos_start=({{ wall.x1 }}, {{ wall.y1 }}),
+    wall = NormalWall(pos_start=({{ wall.x }}, {{ wall.y }}),
                       pos_end=({{wall.x2 }}, {{ wall.y2 }}))
     playground.add(wall, wall.wall_coordinates)
     {% endfor %}

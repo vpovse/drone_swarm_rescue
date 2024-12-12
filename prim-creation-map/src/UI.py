@@ -1,5 +1,8 @@
+import json
+import os
 from PyQt5 import uic
-from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget
+from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QFileDialog
+
 
 
 from DrawArea import DrawArea, DEFAULT_NAME
@@ -18,15 +21,15 @@ class Ui(QMainWindow):
         self.height_spinBox.setValue(0)
 
         buttons = {
-            "Wall" : self.one_wall_button,
-            "BoxedWall" : self.boxed_walls_button,
-            "Character" : self.person_button,
-            "Drone" : self.drone_button,
-            "NoComZone" : self.no_com_button,
-            "KillZone" : self.kill_zone_button,
-            "NoSensorZone" : self.no_sensor_button,
-            "ReturnArea" : self.return_area_button,
-            "RescueCenter" : self.rescue_center_button
+            "walls" : self.one_wall_button,
+            "boxes" : self.boxed_walls_button,
+            "persons" : self.person_button,
+            "drones" : self.drone_button,
+            "no_com_zone" : self.no_com_button,
+            "kill_zone" : self.kill_zone_button,
+            "no_gps_zone" : self.no_sensor_button,
+            "return_area" : self.return_area_button,
+            "rescue_center" : self.rescue_center_button
         }
 
         # Connect the buttons to the drawing area
@@ -43,9 +46,9 @@ class Ui(QMainWindow):
         file_menu.addAction("New", self.addNewTab)
         file_menu.addAction("Clear", self.clearCurrentTab)
         file_menu.addAction("Save", self.save)
-        file_menu.addAction("Export", self.draw_area.export)
+        file_menu.addAction("Export", self.export)
+        file_menu.addAction("Import...", self.load)
         file_menu.addSeparator()
-        file_menu.addAction("Suppr", self.draw_area.remove_last)
         file_menu.addAction("Exit", self.close)
 
         debug_menu = self.menuBar().addMenu("&Debug")
@@ -110,6 +113,43 @@ class Ui(QMainWindow):
         # Save the file
         self.draw_area.save()
         self.draw_tabWidget.setTabText(self.draw_tabWidget.currentIndex(), self.draw_area.name)
+
+    def load(self):
+        file = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
+        file = file[0]
+
+        with open(file, "r") as f:
+            json_file = json.load(f)
+
+            self.addNewTab(name=json_file["name"])
+            for key in json_file:
+                dic = json_file[key]
+                if key in ["name", "timestep_limit", "walltime_limit"]:
+                    pass
+                elif key in ["size_area"]:
+                    self.width_spinBox.setValue(json_file["size_area"]["width"])
+                    self.height_spinBox.setValue(json_file["size_area"]["height"])
+                elif key in ["walls"]:
+                    for real_dic in dic:
+                        self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
+                        self.draw_area.scene().items()[0].setDest(real_dic["x2"], real_dic["y2"])
+                else:
+                    if isinstance(dic, list):
+                        for real_dic in dic:
+                            self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
+                    else:
+                        self.draw_area.addEntity(dic["x"], dic["y"], entity=key)
+
+    def export(self):
+        self.save()
+        self.draw_area.export()
+
+
+
+
+
+
+
 
 
 

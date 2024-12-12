@@ -1,5 +1,6 @@
 import json
 import os
+import copy
 
 from PyQt5.QtWidgets import QGraphicsView, QGraphicsScene, QFileDialog
 from PyQt5.QtGui import QTransform
@@ -39,7 +40,7 @@ DEFAULT_JSON = {
 class DrawArea(QGraphicsView):
     deactivate_button = pyqtSignal(str)
 
-    def __init__(self, name, parent=None): 
+    def __init__(self, name, parent=None):
         super().__init__(parent=parent)
         self.setScene(QGraphicsScene(self))
         self.setSceneRect(0, 0, 500, 500)
@@ -71,7 +72,7 @@ class DrawArea(QGraphicsView):
     def mouseReleaseEvent(self, event):
         self.adding_object = False
         return super().mouseReleaseEvent(event)
-    
+
     def mouseMoveEvent(self, event):
         if self.adding_object:
             self.scene().items()[0].setDest(event.x(), event.y())
@@ -105,7 +106,7 @@ class DrawArea(QGraphicsView):
         if self.nbKillZone > KillZone.MAX:
             return
         self.nbKillZone += 1
-    
+
         zone = KillZone(x, y, 0, 0)
         self.add(zone)
 
@@ -113,7 +114,7 @@ class DrawArea(QGraphicsView):
         if self.nbNoSensorZone > NoSensorZone.MAX:
             return
         self.nbNoSensorZone += 1
-    
+
         zone = NoSensorZone(x, y, 0, 0)
         self.add(zone)
 
@@ -121,7 +122,7 @@ class DrawArea(QGraphicsView):
         if self.nbReturnArea > ReturnArea.MAX:
             return
         self.nbReturnArea += 1
-    
+
         zone = ReturnArea(x, y, 0, 0)
         self.add(zone)
 
@@ -144,137 +145,138 @@ class DrawArea(QGraphicsView):
     def add(self, entity):
         if not self.name.endswith('*'):
             self.name += '*'
-        self.displayed_entities.append(entity)
         self.scene().addItem(entity)
 
-    def remove_last(self):
-        if self.last_clicked_entity:
-            entity = self.displayed_entities.remove(self.last_clicked_entity)
-            self.scene().removeItem(entity)
-
     def remove(self, entity):
-        self.displayed_entities.remove(entity)
         self.scene().removeItem(entity)
 
     def removeAll(self):
-        for entity in self.displayed_entities:
-            self.scene().removeItem(entity)
-        self.displayed_entities = []
+        for entity in self.items():
+            self.remove(entity)
 
-    def addEntity(self, x, y):
-        if self.chosen_entity == "Wall":
+    def addEntity(self, x, y, entity=None):
+        # Set the entity to take into account or not
+        if entity is not None:
+            self.chosen_entity = entity
+
+        if self.chosen_entity == "walls":
             self.addWall(x, y)
-        elif self.chosen_entity == "BoxedWall":
+        elif self.chosen_entity == "boxes":
             self.addBoxedWall(x, y)
-        elif self.chosen_entity == "Character":
+        elif self.chosen_entity == "persons":
             self.addCharacter(x, y)
-        elif self.chosen_entity == "Drone":
+        elif self.chosen_entity == "drones":
             self.addDrone(x, y)
-        elif self.chosen_entity == "NoComZone":
+        elif self.chosen_entity == "no_com_zone":
             self.addNoComZone(x, y)
-        elif self.chosen_entity == "KillZone":
+        elif self.chosen_entity == "kill_zone":
             self.addKillZone(x, y)
-        elif self.chosen_entity == "NoSensorZone":
+        elif self.chosen_entity == "no_gps_zone":
             self.addNoSensorZone(x, y)
-        elif self.chosen_entity == "ReturnArea":
+        elif self.chosen_entity == "return_area":
             self.addReturnArea(x, y)
-        elif self.chosen_entity == "RescueCenter":
+        elif self.chosen_entity == "rescue_center":
             self.addRescueCenter(x, y)
+        else:
+            raise(Exception(f"Unexpected value to addEntity, got {entity} and {self.chosen_entity}"))
 
     def is_empty(self):
-        return len(self.displayed_entities) == 0
+        return len(self.items()) == 0
 
-    def get_json(self) -> dict:
+    def center_dic_item(self, dic, width, height):
+        # Get a copy of the dictionnary
+        def copy(dic : dict):
+            return dic.copy()
+        temp_dic = copy(dic)
+
+        try:
+            # x depends on the center of the object and scene
+            temp_dic["x"] -= width / 2
+            temp_dic["x"] += temp_dic["width"] / 2
+
+            # y depends on the center of the object and scene
+            temp_dic["y"] -= height / 2
+            temp_dic["y"] += temp_dic["height"] / 2
+
+            # Check that all the values make sens
+            temp_dic["x"] = max(temp_dic["x"], -width/2)
+            temp_dic["x"] = min(temp_dic["x"],  width/2)
+            temp_dic["y"] = max(temp_dic["y"], -height/2)
+            temp_dic["y"] = min(temp_dic["y"],  height/2)
+
+            # Rotation if the axis, -- goes ↙
+            temp_dic["y"] = -temp_dic["y"]
+        except KeyError as err:
+            print(f"{dic} had a problem !")
+            raise(err)
+
+        return temp_dic
+
+    def get_json(self, centered=False, verbose=False) -> dict:
         # To copy the DEFAULT_JSON, do not remove
-        def copy():
-            return DEFAULT_JSON.copy()
-        dic = copy()
+        dic = copy.deepcopy(DEFAULT_JSON)
 
         dic["name"] = self.name
-        dic["size_area"]["width"] = int(self.sceneRect().width())
-        dic["size_area"]["height"] = int(self.sceneRect().height())
 
-        for entity in self.displayed_entities:
+        # Get width
+        width = int(self.sceneRect().width())
+        height = int(self.sceneRect().height())
+        dic["size_area"]["width"] = width
+        dic["size_area"]["height"] = height
+
+        for entity in self.items():
+            if verbose:
+                print(entity)
+            if centered:
+                entity_dic = self.center_dic_item(entity.get_dict(), height, width)
+            else:
+                entity_dic = entity.get_dict()
+
             if entity.is_return_area():
-                dic["return_area"] = entity.get_dict()
+                dic["return_area"] = entity_dic
             elif entity.is_rescue_center():
-                dic["rescue_center"] = entity.get_dict()
+                dic["rescue_center"] = entity_dic
             elif entity.is_no_sensor_zone():
-                dic["no_gps_zone"] = entity.get_dict()
+                dic["no_gps_zone"] = entity_dic
             elif entity.is_kill_zone():
-                dic["kill_zone"] = entity.get_dict()
+                dic["kill_zone"] = entity_dic
             elif entity.is_no_com_zone():
-                dic["no_com_zone"] = entity.get_dict()
+                dic["no_com_zone"] = entity_dic
             elif entity.is_drone():
-                dic["drones"].append(entity.get_dict())
+                dic["drones"].append(entity_dic)
             elif entity.is_character():
-                dic["persons"].append(entity.get_dict())
+                dic["persons"].append(entity_dic)
             elif entity.is_boxed_wall():
-                dic["boxes"].append(entity.get_dict())
+                dic["boxes"].append(entity_dic)
             elif entity.is_wall():
-                dic["walls"].append(entity.get_dict())
+                dic["walls"].append(entity_dic)
 
-
-        return dic
-    
-    def offset_dic(self, dic):
-        # Get height
-        width = dic["size_area"]["width"] / 2
-        height = dic["size_area"]["height"] / 2
-
-        # Put the 0, 0 in the middle of the map
-        dic["return_area"]["x"] -= width
-        dic["return_area"]["y"] -= height
-        dic["rescue_center"]["x"] -= width
-        dic["rescue_center"]["y"] -= height
-        dic["return_area"]["x"] -= width
-        dic["return_area"]["y"] -= height
-        if "no_gps_zone" in dic:
-            dic["no_gps_zone"]["x"] -= width
-            dic["no_gps_zone"]["y"] -= height
-        if "no_com_zone" in dic:
-            dic["no_com_zone"]["x"] -= width
-            dic["no_com_zone"]["y"] -= height
-        if "kill_zone" in dic:
-            dic["kill_zone"]["x"] -= width
-            dic["kill_zone"]["y"] -= height 
-        for pers in dic["persons"]:
-            pers["x"] -= width
-            pers["y"] -= height
-            for path in pers["path"]:
-                path["x"] -= width
-                path["y"] -= height
-        for drone in dic["drones"]:
-            drone["x"] -= width
-            drone["y"] -= height
-        for box in dic["boxes"]:
-            box["x"] -= width
-            box["y"] -= height
-        for wall in dic["walls"]:
-            wall["x"] -= width
-            wall["y"] -= height
 
         return dic
 
     def save(self):
         # Set the name if not set yet
         if self.name == DEFAULT_NAME:
-            name = ("/home/garni/Documents/telecom-paris/se-3A/PRIM/Projet-Prim/prim-creation-map/maps/MapTemp", )
+            # name = ("/home/garni/Documents/telecom-paris/se-3A/PRIM/Projet-Prim/prim-creation-map/maps/MapTemp", )
 
-            # name = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
+            name = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
 
-            # if name[0] == "":
-            #     return
+            if name[0] == "":
+                return
 
             self.name = os.path.basename(name[0])
             self.path = os.path.dirname(name[0])
 
+            print(self.name)
+
+        # Set the window as saved
         if self.name.endswith('*'):
             self.name = self.name[:-1]
 
+        # Write the informations on the screen to a file
         dic = self.get_json()
 
-        path = os.path.join(self.path, self.name) + ".json"
+        path = os.path.join(self.path, self.name)
         if os.path.exists(path):
             os.remove(path)
 
@@ -282,17 +284,13 @@ class DrawArea(QGraphicsView):
             json.dump(dic, outfile)
 
     def export(self):
-        self.save()
-
         if not self.name:
             return
 
-        dic = self.get_json()
+        dic = self.get_json(centered=True)
 
         check = check_json(dic)
         if check is True:
-            # print(dic)
-            dic = self.offset_dic(dic)
             generate_map(dic, os.path.join(self.path, self.name+".py"))
         else:
             print(check)
