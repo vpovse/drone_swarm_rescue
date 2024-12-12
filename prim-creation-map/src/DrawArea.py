@@ -65,12 +65,20 @@ class DrawArea(QGraphicsView):
         if clicked_item is None and self.chosen_entity is not None:
             self.adding_object = True
             self.addEntity(event.x(), event.y())
-        else:
-            self.last_clicked_entity = clicked_item
         return super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event):
         self.adding_object = False
+        
+        # Delete the object if outside of the scope
+        width = int(self.sceneRect().width())
+        height = int(self.sceneRect().height())
+
+        if not (0 < event.pos().x() < width) or not (0 < event.pos().y() < height):
+            item = self.scene().itemAt(event.x(), event.y(), QTransform())
+            if item is not None:
+                self.scene().removeItem(item)
+
         return super().mouseReleaseEvent(event)
 
     def mouseMoveEvent(self, event):
