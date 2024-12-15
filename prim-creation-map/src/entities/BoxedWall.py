@@ -18,9 +18,10 @@ class BoxedWall(ModifiableRectangle, DefaultEntity):
         return True
 
     def get_dict(self):
+        # The origin is in the center only for the boxed wall
         return {
-            'x': int(self.x()),
-            'y': int(self.y()),
+            'x': int(self.x() - self.width() / 2),
+            'y': int(self.y() - self.height() / 2),
             'width': int(self.width()),
             'height': int(self.height())
         }
