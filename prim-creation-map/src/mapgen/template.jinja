@@ -126,6 +126,6 @@ def add_walls(playground):
     {% if not walls %}pass{% endif %}
     {% for wall in walls %}
     wall = NormalWall(pos_start=({{ wall.x }}, {{ wall.y }}),
-                      pos_end=({{wall.x2 }}, {{ wall.y2 }}))
+                      pos_end=({{wall.x + wall.width }}, {{ wall.y + wall.height }}))
     playground.add(wall, wall.wall_coordinates)
     {% endfor %}

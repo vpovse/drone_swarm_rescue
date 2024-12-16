@@ -2,6 +2,7 @@ import os
 
 from jinja2 import Template
 
+# DEPRECATED
 example_data = {
     "name" : "MyMapIntermediate01",
     "timestep_limit" : 2000,

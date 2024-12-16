@@ -170,8 +170,6 @@ class DrawArea(QGraphicsView):
         w = size[0]
         h = size[1]
 
-        print(entity, self.chosen_entity)
-
         if self.chosen_entity == "walls":
             self.addWall(x, y)
         elif self.chosen_entity == "boxes":

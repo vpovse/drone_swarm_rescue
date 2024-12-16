@@ -1,7 +1,7 @@
 import json
 import os
 from PyQt5 import uic
-from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QFileDialog, QShortcut, QAction
+from PyQt5.QtWidgets import QMainWindow, QApplication, QWidget, QFileDialog, QShortcut
 from  PyQt5.QtGui import QKeySequence
 
 
@@ -147,7 +147,7 @@ class Ui(QMainWindow):
                 elif key in ["walls"]: # wall
                     for real_dic in dic:
                         self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
-                        self.draw_area.scene().items()[0].setDest(real_dic["x2"], real_dic["y2"])
+                        self.draw_area.scene().items()[0].setDest(real_dic["x"]+real_dic["width"], real_dic["y"]+real_dic["height"])
                 else:
                     if isinstance(dic, list):
                         if key in ["boxes"]: # Box wall
