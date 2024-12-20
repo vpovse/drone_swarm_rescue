@@ -262,7 +262,6 @@ class DrawArea(QGraphicsView):
             elif entity.is_wall():
                 dic["walls"].append(entity_dic)
 
-
         return dic
 
     def save(self):
