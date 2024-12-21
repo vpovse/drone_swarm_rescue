@@ -295,7 +295,7 @@ class DrawArea(QGraphicsView):
 
     def export(self):
         if not self.name or self.name == "Unsaved*":
-            return
+            self.save()
 
         dic = self.get_json(centered=True)
 
