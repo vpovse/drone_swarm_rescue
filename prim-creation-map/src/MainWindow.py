@@ -51,7 +51,7 @@ class MainWindow(QMainWindow):
         self.height_line_edit.textChanged.connect(lambda h : self.setNewScene(h=h))
         self.toolbar.addWidget(self.height_line_edit)
         # self.add_toolbar_action("Height_plus", "images/icons/plus.png", self.add_height_action, None, "Decrement the height")
-        # self.add_toolbar_action("Fit All", "images/icons/fit_all.png", self.fit_all_action, None, "Fit everything into view") TODO
+        self.add_toolbar_action("Fit All", "images/icons/fit_all.png", self.fit_all_action, None, "Fit everything into view")
 
         self.toolbar.addSeparator()
 
@@ -135,7 +135,7 @@ class MainWindow(QMainWindow):
         print("Adjust height action triggered")
 
     def fit_all_action(self):
-        print("Fit all action triggered")
+        self.setNewScene(w=self.width(), h=self.height() - self.toolbar.height())
 
     def add_simple_wall_action(self):
         self.setChosenEntity("walls")
