@@ -1,5 +1,5 @@
 import sys
-from PyQt5.QtWidgets import QApplication, QMainWindow, QToolBar, QAction, QActionGroup, QLineEdit, QWidget, QShortcut
+from PyQt5.QtWidgets import QApplication, QMainWindow, QToolBar, QAction, QActionGroup, QLineEdit, QWidget, QLabel
 from PyQt5.QtGui import QIcon
 
 from DrawArea import DrawArea
@@ -32,7 +32,7 @@ class MainWindow(QMainWindow):
 
         # Section: File operations
         self.add_toolbar_action("Save", "images/icons/save.png", self.save_action, "Ctrl+S", "Save your progress")
-        self.add_toolbar_action("Clear", "images/icons/clear.png", self.clear_action, "Ctrl+C", "Clear the workspace")
+        self.add_toolbar_action("Clear", "images/icons/clear.png", self.clear_action, None, "Clear the workspace")
         self.add_toolbar_action("Export", "images/icons/export.png", self.export_action, "Ctrl+E", "Export your work")
 
         self.toolbar.addSeparator()
@@ -40,12 +40,14 @@ class MainWindow(QMainWindow):
         # Section: Layout adjustments
         line_edit_width = 100
         # self.add_toolbar_action("Width_minus", "images/icons/minus.png", self.min_width_action, None, "Increment the width")
+        self.toolbar.addWidget(QLabel("W "))
         self.width_line_edit = QLineEdit("0")
         self.width_line_edit.setMaximumWidth(line_edit_width)
         self.width_line_edit.textChanged.connect(lambda w : self.setNewScene(w=w))
         self.toolbar.addWidget(self.width_line_edit)
         # self.add_toolbar_action("Width_plus", "images/icons/plus.png", self.add_width_action, None, "Decrement the width")
         # self.add_toolbar_action("Height_minus", "images/icons/minus.png", self.min_height_action, None, "Increment the height")
+        self.toolbar.addWidget(QLabel(" x H "))
         self.height_line_edit = QLineEdit("0")
         self.height_line_edit.setMaximumWidth(line_edit_width)
         self.height_line_edit.textChanged.connect(lambda h : self.setNewScene(h=h))
@@ -56,24 +58,24 @@ class MainWindow(QMainWindow):
         self.toolbar.addSeparator()
 
         # Section: Add walls (exclusive group)
-        self.wall_action_group = QActionGroup(self)
-        self.wall_action_group.setExclusive(True)
+        self.action_group = QActionGroup(self)
+        self.action_group.setExclusive(True)
         
-        self.add_toolbar_action("Simple Wall", "images/icons/simple_wall.png", self.add_simple_wall_action, "Ctrl+Shift+S", "Add a simple wall", self.wall_action_group)
-        self.add_toolbar_action("Square Wall", "images/icons/square_wall.png", self.add_square_wall_action, "Ctrl+Shift+Q", "Add a square wall", self.wall_action_group)
+        self.add_toolbar_action("Simple Wall", "images/icons/simple_wall.png", self.add_simple_wall_action, "W", "Add a simple wall", self.action_group)
+        self.add_toolbar_action("Square Wall", "images/icons/square_wall.png", self.add_square_wall_action, "B", "Add a square wall", self.action_group)
 
-        # Section: Add people or drones
-        self.add_toolbar_action("Add Person", "images/icons/person.png", self.add_person_action, "Ctrl+P", "Add a person", self.wall_action_group)
-        self.add_toolbar_action("Add Drone", "images/icons/drone.png", self.add_drone_action, "Ctrl+D", "Add a drone", self.wall_action_group)
+        # Add people or drones
+        self.add_toolbar_action("Add Person", "images/icons/person.png", self.add_person_action, "P", "Add a person", self.action_group)
+        self.add_toolbar_action("Add Drone", "images/icons/drone.png", self.add_drone_action, "D", "Add a drone", self.action_group)
 
-        # Section: Add zones
-        self.add_toolbar_action("Rescue Center", "images/icons/rescue_zone.png", self.add_rescue_center, "Ctrl+H", "Add a rescue center", self.wall_action_group)
-        self.add_toolbar_action("Return Zone", "images/icons/return_zone.png", self.add_return_area, "Ctrl+G", "Add a return zone", self.wall_action_group)
+        # Add zones
+        self.add_toolbar_action("Rescue Center", "images/icons/rescue_zone.png", self.add_rescue_center, "R", "Add a rescue center", self.action_group)
+        self.add_toolbar_action("Return Zone", "images/icons/return_zone.png", self.add_return_area, "Z", "Add a return zone", self.action_group)
 
-        # Section: Add special zones
-        self.add_toolbar_action("Malus", "images/icons/kill_zone.png", self.add_kill_zone, "Ctrl+M", "Add a malus zone", self.wall_action_group)
-        self.add_toolbar_action("Sensorless", "images/icons/no_sensor_zone.png", self.add_sensorless_action, "Ctrl+S", "Add a sensorless zone", self.wall_action_group)
-        self.add_toolbar_action("Comles", "images/icons/no_com_zone.png", self.add_no_com_zone, "Ctrl+L", "Add a comles zone", self.wall_action_group)
+        # Add special zones
+        self.add_toolbar_action("Kill Zone", "images/icons/kill_zone.png", self.add_kill_zone, "K", "Add a kill zone", self.action_group)
+        self.add_toolbar_action("No Sensor Zone", "images/icons/no_sensor_zone.png", self.add_sensorless_action, "S", "Add a no sensor zone", self.action_group)
+        self.add_toolbar_action("No Com Zone", "images/icons/no_com_zone.png", self.add_no_com_zone, "C", "Add a no com zone", self.action_group)
 
     def add_toolbar_action(self, name, icon_path, callback, shortcut=None, tooltip="TODO", action_group=None):
         """Helper method to add an action to the toolbar."""
