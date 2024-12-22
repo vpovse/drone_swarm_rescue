@@ -19,8 +19,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(widget)
 
         self.draw_area = DrawArea("Name", parent=widget)
-
-
+        self.width_line_edit.setText(str(int(self.draw_area.get_width())))
+        self.height_line_edit.setText(str(int(self.draw_area.get_height())))
 
     def add_toolbar(self):
         # Initialize the toolbar
@@ -38,17 +38,20 @@ class MainWindow(QMainWindow):
         self.toolbar.addSeparator()
 
         # Section: Layout adjustments
-        self.add_toolbar_action("Width_minus", "images/icons/minus.png", self.min_width_action, None, "Increment the width")
-        width_line_edit = QLineEdit("0")
-        width_line_edit.setMaximumWidth(50)
-        self.toolbar.addWidget(width_line_edit)
-        self.add_toolbar_action("Width_plus", "images/icons/plus.png", self.add_width_action, None, "Decrement the width")
-        self.add_toolbar_action("Height_minus", "images/icons/minus.png", self.min_height_action, None, "Increment the height")
-        height_line_edit = QLineEdit("0")
-        height_line_edit.setMaximumWidth(50)
-        self.toolbar.addWidget(height_line_edit)
-        self.add_toolbar_action("Height_plus", "images/icons/plus.png", self.add_height_action, None, "Decrement the height")
-        self.add_toolbar_action("Fit All", "images/icons/fit_all.png", self.fit_all_action, None, "Fit everything into view")
+        line_edit_width = 100
+        # self.add_toolbar_action("Width_minus", "images/icons/minus.png", self.min_width_action, None, "Increment the width")
+        self.width_line_edit = QLineEdit("0")
+        self.width_line_edit.setMaximumWidth(line_edit_width)
+        self.width_line_edit.textChanged.connect(lambda w : self.setNewScene(w=w))
+        self.toolbar.addWidget(self.width_line_edit)
+        # self.add_toolbar_action("Width_plus", "images/icons/plus.png", self.add_width_action, None, "Decrement the width")
+        # self.add_toolbar_action("Height_minus", "images/icons/minus.png", self.min_height_action, None, "Increment the height")
+        self.height_line_edit = QLineEdit("0")
+        self.height_line_edit.setMaximumWidth(line_edit_width)
+        self.height_line_edit.textChanged.connect(lambda h : self.setNewScene(h=h))
+        self.toolbar.addWidget(self.height_line_edit)
+        # self.add_toolbar_action("Height_plus", "images/icons/plus.png", self.add_height_action, None, "Decrement the height")
+        # self.add_toolbar_action("Fit All", "images/icons/fit_all.png", self.fit_all_action, None, "Fit everything into view") TODO
 
         self.toolbar.addSeparator()
 
@@ -94,6 +97,23 @@ class MainWindow(QMainWindow):
         action.setChecked(True)
         self.active_action = action
         callback()
+
+
+    def setNewScene(self, w : int = None, h : int = None):
+        if not w:
+            w = self.draw_area.sceneRect().width()
+        if not h:
+            h = self.draw_area.sceneRect().height()
+        print(w, h)
+
+        try:
+            w, h = int(w), int(h)
+        except ValueError:
+            print("Invalid width or height")
+            return
+
+        self.draw_area.setSceneRect(0, 0, w, h)
+        self.draw_area.resize(int(w * 1.01), int(h * 1.01))
 
     # Placeholder methods for each action
     def setChosenEntity(self, name):

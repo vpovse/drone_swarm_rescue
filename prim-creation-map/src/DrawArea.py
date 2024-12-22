@@ -60,6 +60,12 @@ class DrawArea(QGraphicsView):
         self.nbRescueCenter = 0
         self.nbDrone = 0
 
+    def get_width(self):
+        return self.sceneRect().width()
+    
+    def get_height(self):
+        return self.sceneRect().height()
+
     def mousePressEvent(self, event):
         clicked_item = self.scene().itemAt(event.x(), event.y(), QTransform())
         if clicked_item is None and self.chosen_entity is not None:
@@ -71,8 +77,8 @@ class DrawArea(QGraphicsView):
         self.adding_object = False
         
         # Delete the object if outside of the scope
-        width = int(self.sceneRect().width())
-        height = int(self.sceneRect().height())
+        width = int(self.get_width())
+        height = int(self.get_height())
 
         if not (0 < event.pos().x() < width) or not (0 < event.pos().y() < height):
             item = self.scene().itemAt(event.x(), event.y(), QTransform())
@@ -230,8 +236,8 @@ class DrawArea(QGraphicsView):
         dic["name"] = self.name
 
         # Get width
-        width = int(self.sceneRect().width())
-        height = int(self.sceneRect().height())
+        width = int(self.get_width())
+        height = int(self.get_height())
         dic["size_area"]["width"] = width
         dic["size_area"]["height"] = height
 
