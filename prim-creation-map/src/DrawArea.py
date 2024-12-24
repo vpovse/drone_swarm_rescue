@@ -296,6 +296,9 @@ class DrawArea(QGraphicsView):
         if os.path.exists(path):
             os.remove(path)
 
+        if not path.endswith(".json"):
+            path += ".json"
+
         with open(path, "a") as outfile:
             json.dump(dic, outfile)
 
