@@ -4,14 +4,14 @@ import json
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QToolBar, 
     QAction, QActionGroup, QLineEdit, 
-    QWidget, QLabel, QFileDialog
+    QWidget, QLabel
     )
 from PyQt5.QtGui import QIcon
 
 from DrawArea import DrawArea
 
 
-class MainWindow(QMainWindow):
+class MapCreator(QMainWindow):
     def __init__(self, path=""):
         super().__init__()
 
@@ -250,6 +250,6 @@ class MainWindow(QMainWindow):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    window = MainWindow()
+    window = MapCreator()
     window.show()
     sys.exit(app.exec_())

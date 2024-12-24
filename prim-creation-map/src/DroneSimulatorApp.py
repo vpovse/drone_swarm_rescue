@@ -7,7 +7,7 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import QStringListModel, Qt
 
-from MainWindow import MainWindow
+from MapCreator import MapCreator
 
 class DroneSimulatorApp(QMainWindow):
     def __init__(self):
@@ -153,7 +153,7 @@ class DroneSimulatorApp(QMainWindow):
             self.selected_maps_model.removeRow(0)
 
     def create_new_map(self):
-        window = MainWindow()
+        window = MapCreator()
         window.show()
 
     def refresh_all_lists(self):
@@ -165,7 +165,7 @@ class DroneSimulatorApp(QMainWindow):
         # As an example, we will just print the selected map's name
         print(path)
         if path is not None:
-            window = MainWindow(path)
+            window = MapCreator(path)
             window.show()
         else:
             print("Modify map: No specific map selected")
