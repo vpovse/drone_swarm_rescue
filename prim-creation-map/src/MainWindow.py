@@ -1,15 +1,25 @@
 import sys
-from PyQt5.QtWidgets import QApplication, QMainWindow, QToolBar, QAction, QActionGroup, QLineEdit, QWidget, QLabel
+import os
+import json
+from PyQt5.QtWidgets import (
+    QApplication, QMainWindow, QToolBar, 
+    QAction, QActionGroup, QLineEdit, 
+    QWidget, QLabel, QFileDialog
+    )
 from PyQt5.QtGui import QIcon
 
 from DrawArea import DrawArea
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, path=""):
         super().__init__()
 
-        self.setWindowTitle("App with Toolbar")
+        name = "New map"
+        if path:
+            name = os.path.basename(path)
+
+        self.setWindowTitle(name)
         self.setGeometry(100, 100, 800, 600)
 
         self.add_toolbar()
@@ -18,9 +28,68 @@ class MainWindow(QMainWindow):
         widget.setStyleSheet("background-color: #ffffff")
         self.setCentralWidget(widget)
 
-        self.draw_area = DrawArea("Name", parent=widget)
+
+        self.draw_area = DrawArea(name if name else "Name", parent=widget)
         self.width_line_edit.setText(str(int(self.draw_area.get_width())))
         self.height_line_edit.setText(str(int(self.draw_area.get_height())))
+
+        if path:
+            self.load(path)
+    
+    def load(self, path):
+        file = path
+
+        if not file.endswith(".json"):
+            if file.endswith(".py"):
+                file = file[:-3]
+            file += ".json"
+
+        if file == '':
+            return
+
+        with open(file, "r") as f:
+            try:
+                json_file = json.load(f)
+            except json.JSONDecodeError:
+                print(f"Invalid JSON file : {file}")
+                return
+
+            for key in json_file:
+                dic = json_file[key]
+
+                if key in ["name", "timestep_limit", "walltime_limit"]:
+                    pass
+                elif key in ["size_area"]:
+                    self.setNewScene(
+                        w=json_file["size_area"]["width"],
+                        h=json_file["size_area"]["height"]
+                    )
+
+                    # Change the size of the window
+                    self.setGeometry(100, 100, 
+                        json_file["size_area"]["width"],
+                        json_file["size_area"]["height"]
+                    )
+
+                    # Change the line edits
+                    self.width_line_edit.setText(str(json_file["size_area"]["width"]))
+                    self.height_line_edit.setText(str(json_file["size_area"]["height"]))
+
+                elif key in ["walls"]: # wall
+                    for real_dic in dic:
+                        self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
+                        self.draw_area.scene().items()[0].setDest(real_dic["x"]+real_dic["width"], real_dic["y"]+real_dic["height"])
+                else:
+                    if isinstance(dic, list):
+                        if key in ["boxes"]: # Box wall
+                            for real_dic in dic:
+                                self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key, size=(real_dic["width"], real_dic["height"]))
+                        else: # Perso and drones
+                            for real_dic in dic:
+                                self.draw_area.addEntity(real_dic["x"], real_dic["y"], entity=key)
+                    else: # Special zones
+                        self.draw_area.addEntity(dic["x"], dic["y"], entity=key, size=(dic["width"], dic["height"]))
+
 
     def add_toolbar(self):
         # Initialize the toolbar

@@ -40,7 +40,7 @@ DEFAULT_JSON = {
 class DrawArea(QGraphicsView):
     deactivate_button = pyqtSignal(str)
 
-    def __init__(self, name, parent=None):
+    def __init__(self, name : str = None, parent=None):
         super().__init__(parent=parent)
         self.setScene(QGraphicsScene(self))
         self.setSceneRect(0, 0, 500, 500)
@@ -50,7 +50,9 @@ class DrawArea(QGraphicsView):
         self.last_clicked_entity = None
 
         self.name = DEFAULT_NAME
-        self.path = ""
+        if name:
+            self.name=name
+        self.path = "maps"
 
         self.nbCharacter = 0
         self.nbKillZone = 0
@@ -273,8 +275,6 @@ class DrawArea(QGraphicsView):
     def save(self):
         # Set the name if not set yet
         if self.name == DEFAULT_NAME:
-            # name = ("/home/garni/Documents/telecom-paris/se-3A/PRIM/Projet-Prim/prim-creation-map/maps/MapTemp", )
-
             name = QFileDialog.getSaveFileName(self, 'Save file', '', 'JSON files (*.json)')
 
             if name[0] == "":
@@ -293,11 +293,14 @@ class DrawArea(QGraphicsView):
         dic = self.get_json()
 
         path = os.path.join(self.path, self.name)
-        if os.path.exists(path):
-            os.remove(path)
 
         if not path.endswith(".json"):
+            if path.endswith(".py"):
+                path = path[:-3]
             path += ".json"
+
+        if os.path.exists(path):
+            os.remove(path)
 
         with open(path, "a") as outfile:
             json.dump(dic, outfile)

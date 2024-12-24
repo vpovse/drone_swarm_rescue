@@ -1,0 +1,177 @@
+import os
+import sys
+from PyQt5.QtWidgets import (
+    QApplication, QMainWindow, QVBoxLayout, QWidget, QPushButton,
+    QHBoxLayout, QCheckBox, QLabel, QListView, QListWidgetItem, QAbstractItemView,
+    QTableWidget, QTableWidgetItem, QListWidget
+)
+from PyQt5.QtCore import QStringListModel, Qt
+
+from MainWindow import MainWindow
+
+class DroneSimulatorApp(QMainWindow):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("Drone Simulation Manager")
+        self.setGeometry(100, 100, 800, 600)
+
+        self.central_widget = QWidget()
+        self.setCentralWidget(self.central_widget)
+
+        self.layout = QVBoxLayout()
+
+        # Drone Code List
+        self.drone_list = QListWidget()
+        self.refresh_drone_list()
+        self.layout.addWidget(QLabel("Select Drone Code:"))
+        self.layout.addWidget(self.drone_list)
+
+        # All Maps Table
+        self.all_maps_table = QTableWidget()
+        self.all_maps_table.setColumnCount(3)
+        self.all_maps_table.setHorizontalHeaderLabels(["Map Name", "Modify", "Add"])
+        self.layout.addWidget(QLabel("Available Maps:"))
+        self.layout.addWidget(self.all_maps_table)
+
+        self.refresh_map_list()
+
+        # Buttons for Map Management
+        self.add_new_map_button = QPushButton("Create New Map")
+        self.add_new_map_button.clicked.connect(self.create_new_map)
+        self.layout.addWidget(self.add_new_map_button)
+
+        self.add_new_map_button = QPushButton("Refresh lists")
+        self.add_new_map_button.clicked.connect(self.refresh_all_lists)
+        self.layout.addWidget(self.add_new_map_button)
+
+        # Selected Maps ListView (instead of QTableWidget)
+        self.selected_maps_list_view = QListView()
+        self.selected_maps_model = QStringListModel()
+        self.selected_maps_list_view.setModel(self.selected_maps_model)
+        self.selected_maps_list_view.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.selected_maps_list_view.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.layout.addWidget(QLabel("Selected Maps:"))
+        self.layout.addWidget(self.selected_maps_list_view)
+
+        # Buttons for Map Management
+        button_layout = QHBoxLayout()
+
+        self.add_map_button = QPushButton("Clear selected maps")
+        self.add_map_button.clicked.connect(self.clear_selected_maps)
+        button_layout.addWidget(self.add_map_button)
+
+        self.layout.addLayout(button_layout)
+
+        # Selected Map Settings
+        self.selected_map_settings_layout = QVBoxLayout()
+
+        self.random_events_checkbox = QCheckBox("Disable Random Events")
+        self.selected_map_settings_layout.addWidget(self.random_events_checkbox)
+
+        self.layout.addLayout(self.selected_map_settings_layout)
+
+        # Run Simulation Button
+        self.run_simulation_button = QPushButton("Run Simulation")
+        self.run_simulation_button.clicked.connect(self.run_simulation)
+        self.layout.addWidget(self.run_simulation_button)
+
+        self.central_widget.setLayout(self.layout)
+
+        # Set up key event for deleting map when Suppr is pressed
+        self.selected_maps_list_view.keyPressEvent = self.handle_key_press
+
+    def refresh_drone_list(self):
+        self.drone_list.clear()
+        drone_dir = "drones"
+        if not os.path.exists(drone_dir):
+            raise("drones directory does not exist")
+        for file in os.listdir(drone_dir):
+            if file.startswith("Drone_") and file.endswith(".py"):
+                self.drone_list.addItem(file)
+
+    def refresh_map_list(self):
+        self.all_maps_table.setRowCount(0)  # Clear existing rows
+
+        map_dir = "maps"
+        if not os.path.exists(map_dir):
+            raise("maps directory does not exist")
+        for file in os.listdir(map_dir):
+            if file.endswith(".json"):
+                row_position = self.all_maps_table.rowCount()
+                self.all_maps_table.insertRow(row_position)
+
+                # Set map name in the first column
+                self.all_maps_table.setItem(row_position, 0, QTableWidgetItem(file[:-5]))
+
+                # Add Modify button in the second column
+                modify_button = QPushButton("Modify")
+                modify_button.clicked.connect(lambda _, row=row_position: self.modify_map(os.path.join(map_dir, self.all_maps_table.item(row, 0).text())))
+                self.all_maps_table.setCellWidget(row_position, 1, modify_button)
+
+                # Add Add button in the third column
+                add_button = QPushButton("Add")
+                add_button.clicked.connect(lambda _, row=row_position: self.add_map_to_selected(row))
+                self.all_maps_table.setCellWidget(row_position, 2, add_button)
+
+    def add_map_to_selected(self, row_position):
+        map_name = self.all_maps_table.item(row_position, 0).text()
+        current_maps = self.selected_maps_model.stringList()
+        current_maps.append(map_name)
+        self.selected_maps_model.setStringList(current_maps)
+
+    def remove_selected_map(self):
+        selected_indexes = self.selected_maps_list_view.selectedIndexes()
+        if selected_indexes:
+            row_position = selected_indexes[0].row()
+            self.selected_maps_model.removeRow(row_position)
+
+    def handle_key_press(self, event):
+        """Handle key press for deleting selected map."""
+        if event.key() == Qt.Key_Delete:  # "Suppr" key (Delete)
+            self.remove_selected_map()
+        else:
+            super().keyPressEvent(event)  # Call the base class method for other keys
+
+    def run_simulation(self):
+        selected_drone = self.drone_list.currentItem()
+        if not selected_drone:
+            print("No Drone Selected")  # Replace with proper warning
+            return
+
+        selected_maps = self.selected_maps_model.stringList()
+        if not selected_maps:
+            print("No Maps Selected")  # Replace with proper warning
+            return
+
+        disable_random_events = self.random_events_checkbox.isChecked()
+
+        print(f"Running simulation with drone {selected_drone.text()} on maps {selected_maps}, disable_random_events: {disable_random_events}")  # Replace with real backend logic
+
+    def clear_selected_maps(self):
+        for _ in range(self.selected_maps_model.rowCount()):
+            self.selected_maps_model.removeRow(0)
+
+    def create_new_map(self):
+        window = MainWindow()
+        window.show()
+
+    def refresh_all_lists(self):
+        self.refresh_drone_list()
+        self.refresh_map_list()
+
+    def modify_map(self, path=None):
+        # This method can be modified to modify a map file
+        # As an example, we will just print the selected map's name
+        print(path)
+        if path is not None:
+            window = MainWindow(path)
+            window.show()
+        else:
+            print("Modify map: No specific map selected")
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = DroneSimulatorApp()
+    window.show()
+    sys.exit(app.exec_())
