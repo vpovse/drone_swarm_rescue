@@ -1,12 +1,12 @@
 import sys
 from PyQt5.QtWidgets import QApplication
 
-from DrawArea import DrawArea
+from DroneSimulatorApp import DroneSimulatorApp
 
 
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
-    view = DrawArea()
+    view = DroneSimulatorApp()
     view.show()
     sys.exit(app.exec_())
