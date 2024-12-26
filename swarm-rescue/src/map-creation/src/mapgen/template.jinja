@@ -118,7 +118,7 @@ class {{ name.split('.')[0] }}(MapAbstract):
 def add_boxes(playground):
     {% if not boxes %}pass{% endif %}
     {% for box in boxes %}
-    box = NormalBox(up_left_point=({{ box.x }}, {{box.y}}),
+    box = NormalBox(up_left_point=({{ box.x - box.width / 2 }}, {{box.y - bow.height / 2}}),
                     width={{ box.width }}, height={{ box.height }})
     playground.add(box, box.wall_coordinates)
     {% endfor %}
