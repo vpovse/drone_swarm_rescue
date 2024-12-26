@@ -15,10 +15,6 @@ from spg_overlay.reporting.team_info import TeamInfo
 from spg_overlay.gui_map.gui_sr import GuiSR
 
 from maps.map_intermediate_01 import MyMapIntermediate01
-from maps.map_intermediate_02 import MyMapIntermediate02
-from maps.map_final_2022_23 import MyMapFinal2022_23
-from maps.map_medium_01 import MyMapMedium01
-from maps.map_medium_02 import MyMapMedium02
 
 from solutions.my_drone_eval import MyDroneEval
 
@@ -55,7 +51,10 @@ class Launcher:
         enabled or not.
     """
 
-    def __init__(self):
+    def __init__(self, maps : list = None, 
+                 has_special_zones: bool = False,
+                 stat_saving_enabled: bool = True, 
+                 video_capture_enabled: bool = False):
 
         """
         Here you can fill in the evaluation plan ("evalplan") yourself, adding
@@ -64,27 +63,23 @@ class Launcher:
         not there are zones of difficulty.
         """
 
+        if len(maps) == 0:
+            print("Please specify at least one map")
+            sys.exit(1)
+
         self.team_info = TeamInfo()
         self.eval_plan = EvalPlan()
 
-        eval_config = EvalConfig(map_type=MyMapIntermediate01, nb_rounds=1)
-        self.eval_plan.add(eval_config=eval_config)
-        """
-        eval_config = EvalConfig(map_type=MyMapIntermediate02)
-        self.eval_plan.add(eval_config=eval_config)
-
         zones_config: ZonesConfig = ()
-        eval_config = EvalConfig(map_type=MyMapMedium01, zones_config=zones_config, nb_rounds=1, config_weight=1)
-        self.eval_plan.add(eval_config=eval_config)
+        if has_special_zones:
+            zones_config: ZonesConfig = (ZoneType.NO_GPS_ZONE, ZoneType.NO_COM_ZONE, ZoneType.KILL_ZONE)
 
-        zones_config: ZonesConfig = (ZoneType.NO_COM_ZONE, ZoneType.NO_GPS_ZONE, ZoneType.KILL_ZONE)
-        eval_config = EvalConfig(map_type=MyMapMedium01, zones_config=zones_config, nb_rounds=1, config_weight=1)
-        self.eval_plan.add(eval_config=eval_config)
+        for map in maps:
+            eval_config = EvalConfig(map_type=map, nb_rounds=1, zones_config=zones_config)
+            self.eval_plan.add(eval_config=eval_config)
+        # eval_config = EvalConfig(map_type=MyMapIntermediate01, nb_rounds=1)
+        # self.eval_plan.add(eval_config=eval_config)
 
-        zones_config: ZonesConfig = (ZoneType.NO_COM_ZONE, ZoneType.NO_GPS_ZONE, ZoneType.KILL_ZONE)
-        eval_config = EvalConfig(map_type=MyMapMedium02, zones_config=zones_config, nb_rounds=1, config_weight=1)
-        self.eval_plan.add(eval_config=eval_config)
-        """
         self.number_drones = None
         self.max_timestep_limit = None
         self.max_walltime_limit = None
@@ -93,10 +88,8 @@ class Launcher:
 
         self.score_manager = None
 
-        # Set this value to True to generate stat data and pdf report
-        stat_saving_enabled = False
         # Set this value to True to generate a video of the mission
-        self.video_capture_enabled = False
+        self.video_capture_enabled = video_capture_enabled
 
         self.result_path = None
         if stat_saving_enabled or self.video_capture_enabled:
@@ -280,11 +273,18 @@ class Launcher:
 if __name__ == "__main__":
     gc.disable()
     parser = argparse.ArgumentParser(description="Launcher of a swarm-rescue simulator for the competition")
-    parser.add_argument("--stop_at_first_crash", "-s", action="store_true", help="Stop the code at first crash")
-    parser.add_argument("--hide_solution_output", "-o", action="store_true", help="Hide print output of the solution")
+    parser.add_argument("--stop_at_first_crash", action="store_true", help="Stop the code at first crash")
+    parser.add_argument("--hide_solution_output", action="store_true", help="Hide print output of the solution")
+    parser.add_argument("--has_special_zones", action="store_true", help="Put every special zones ")
+    parser.add_argument("--stat_saving_enabled", action="store_false", help="Saving statistics in pdf")
+    parser.add_argument("--video_capture_enabled", action="store_false", help="Take into video all the  ")
     args = parser.parse_args()
 
-    launcher = Launcher()
+    launcher = Launcher(
+        has_special_zones=args.has_special_zones,
+        stat_saving_enabled=args.stat_saving_enabled,
+        video_capture_enabled=args.video_capture_enabled,
+    )
     ok = launcher.go(stop_at_first_crash=args.stop_at_first_crash,
                      hide_solution_output=args.hide_solution_output)
     if not ok:
