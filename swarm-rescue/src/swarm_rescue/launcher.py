@@ -17,7 +17,8 @@ from spg_overlay.reporting.team_info import TeamInfo
 from spg_overlay.gui_map.gui_sr import GuiSR
 
 
-
+from maps.map_intermediate_01 import MyMapIntermediate01
+from maps.map_final_2022_23 import MyMapFinal2022_23
 
 from solutions.my_drone_eval import MyDroneEval
 
@@ -67,7 +68,7 @@ class Launcher:
         not there are zones of difficulty.
         """
 
-        if len(maps) == 0:
+        if maps is None:
             print("Please specify at least one map")
             sys.exit(1)
 
@@ -290,6 +291,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     launcher = Launcher(
+        maps=[MyMapIntermediate01, MyMapFinal2022_23],
+        drone=MyDroneEval(),
         has_special_zones=args.has_special_zones,
         stat_saving_enabled=args.stat_saving_enabled,
         video_capture_enabled=args.video_capture_enabled,
