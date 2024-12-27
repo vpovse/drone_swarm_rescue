@@ -8,16 +8,18 @@ import traceback
 from spg_overlay.entities.sensor_disablers import ZoneType
 from spg_overlay.reporting.result_path_creator import ResultPathCreator
 from spg_overlay.utils.constants import DRONE_INITIAL_HEALTH
-from spg_overlay.reporting.evaluation import EvalConfig, EvalPlan, ZonesConfig
+from spg_overlay.reporting.evaluation import EvalConfig
+from spg_overlay.reporting.evaluation import EvalPlan
+from spg_overlay.reporting.evaluation import ZonesConfig
 from spg_overlay.reporting.score_manager import ScoreManager
 from spg_overlay.reporting.data_saver import DataSaver
 from spg_overlay.reporting.team_info import TeamInfo
 from spg_overlay.gui_map.gui_sr import GuiSR
 
-from maps.map_intermediate_01 import MyMapIntermediate01
+
+
 
 from solutions.my_drone_eval import MyDroneEval
-
 
 class MyDrone(MyDroneEval):
     pass
@@ -51,9 +53,11 @@ class Launcher:
         enabled or not.
     """
 
-    def __init__(self, maps : list = None, 
+    def __init__(self, 
+                 maps : list = None,
+                 drone : MyDrone = None,
                  has_special_zones: bool = False,
-                 stat_saving_enabled: bool = True, 
+                 stat_saving_enabled: bool = True,
                  video_capture_enabled: bool = False):
 
         """
@@ -65,6 +69,10 @@ class Launcher:
 
         if len(maps) == 0:
             print("Please specify at least one map")
+            sys.exit(1)
+
+        if drone is None:
+            print("Please specify a valid drone")
             sys.exit(1)
 
         self.team_info = TeamInfo()
@@ -98,6 +106,7 @@ class Launcher:
         self.data_saver = DataSaver(team_info=self.team_info,
                                     result_path=self.result_path,
                                     enabled=stat_saving_enabled)
+        
 
     def one_round(self, eval_config: EvalConfig, num_round: int, hide_solution_output: bool = False):
         """
