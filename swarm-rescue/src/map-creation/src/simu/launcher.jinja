@@ -1,0 +1,36 @@
+import os
+import sys
+
+if __name__ == "__main__":
+    # Add the path to the swarm_rescue directory to sys.path
+    swarm_rescue = "../../../swarm_rescue"
+    swarm_rescue_path = os.path.abspath(os.path.join(os.path.dirname(__file__), swarm_rescue))
+    sys.path.append(swarm_rescue_path)
+
+    try:
+        from launcher import Launcher
+
+        {% for map in maps%}
+        from maps.{{ map }} import {{ map }}
+        {% endfor %}
+
+        from solutions.{{ drone }} import {{ drone }}
+
+    except ImportError as e:
+        print(f"ImportError: {e}")
+        sys.exit(1)
+
+    launcher = Launcher(
+        maps=[{{maps | join(', ')}}],
+        drone={{ drone }}(),
+        has_special_zones={{ has_special_zones }},
+        stat_saving_enabled={{ stat_saving_enabled }},
+        video_capture_enabled={{ video_capture_enabled }},
+    )
+    ok = launcher.go(stop_at_first_crash={{ stop_at_first_crash }},
+                     hide_solution_output={{ hide_solution_output }})
+
+    print("End")
+
+    if not ok:
+        exit(1)
