@@ -1,7 +1,5 @@
-import csv
 import os
 
-import cv2
 from datetime import datetime
 
 from pathlib2 import Path
