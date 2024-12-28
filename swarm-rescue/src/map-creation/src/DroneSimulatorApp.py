@@ -31,7 +31,7 @@ class DroneSimulatorApp(QMainWindow):
         # All Maps Table
         self.all_maps_table = QTableWidget()
         self.all_maps_table.setColumnCount(3)
-        self.all_maps_table.setHorizontalHeaderLabels(["Map Name", "Modify", "Add"])
+        self.all_maps_table.setHorizontalHeaderLabels(["Map Name", "", ""])
         self.layout.addWidget(QLabel("Available Maps:"))
         self.layout.addWidget(self.all_maps_table)
 
@@ -125,6 +125,9 @@ class DroneSimulatorApp(QMainWindow):
 
                 # Add Add button in the third column
                 add_button = QPushButton("Add")
+                if not os.path.exists(os.path.join(map_dir, file[:-5] + ".py")):
+                    add_button.setEnabled(False)
+                    add_button.setToolTip("No corresponding python file")
                 add_button.clicked.connect(lambda _, row=row_position: self.add_map_to_selected(row))
                 self.all_maps_table.setCellWidget(row_position, 2, add_button)
 
