@@ -144,9 +144,9 @@ def check_json(dictionnary : dict):
         if not dictionnary["rescue_center"]["width"] or not dictionnary["rescue_center"]["height"]:
             return "Le centre de secours n'est pas valide"
         
-        if "drones" not in dictionnary:
+        if len(dictionnary["drones"]) == 0:
             return "Aucun drone placé"
-        if "persons" not in dictionnary:
+        if len(dictionnary["persons"]) == 0:
             return "Aucune personne à sauver"
 
         return True  # All good
