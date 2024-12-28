@@ -12,7 +12,6 @@ from spg_overlay.entities.rescue_center import RescueCenter
 from spg_overlay.entities.wounded_person import WoundedPerson
 from spg_overlay.entities.return_area import ReturnArea
 
-
 class MyDroneBasicNavigation(DroneAbstract):
     def __init__(self,
                  identifier: Optional[int] = None,
@@ -415,3 +414,8 @@ class DroneState(Enum):
     TO_RESCUE_CENTER = 4
     STOPPED = 5
     BACK_HOME = 6
+
+
+
+class my_drone_basic_navigation(MyDroneBasicNavigation):
+    pass

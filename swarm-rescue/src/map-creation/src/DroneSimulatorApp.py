@@ -167,9 +167,11 @@ class DroneSimulatorApp(QMainWindow):
         stat_saving_enabled = self.save_stats_checkbox.isChecked()
         video_capture_enabled = self.capture_video_checkbox.isChecked()
 
+        drone_name = selected_drone.text().split(".")[0]
+
         context = {
             "maps": selected_maps,
-            "drone": selected_drone.text(),
+            "drone": drone_name,
             "has_special_zones": has_special_zones,
             "stat_saving_enabled": stat_saving_enabled,
             "video_capture_enabled": video_capture_enabled,
@@ -177,12 +179,9 @@ class DroneSimulatorApp(QMainWindow):
             "hide_solution_output": hide_solution_output
         }
 
-        print(os.listdir("."))
         rendered_launcher = render_launcher("src/simu/launcher.jinja", context)
 
         exec(rendered_launcher)
-
-        print(f"Running simulation with drone {selected_drone.text()} on maps {selected_maps}, disable_random_events: {disable_random_events}")  # Replace with real backend logic
 
     def clear_selected_maps(self):
         for _ in range(self.selected_maps_model.rowCount()):
