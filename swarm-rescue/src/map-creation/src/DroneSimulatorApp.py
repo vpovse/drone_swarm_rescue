@@ -2,12 +2,13 @@ import os
 import sys
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QVBoxLayout, QWidget, QPushButton,
-    QHBoxLayout, QCheckBox, QLabel, QListView, QListWidgetItem, QAbstractItemView,
-    QTableWidget, QTableWidgetItem, QListWidget
+    QHBoxLayout, QCheckBox, QLabel, QListView, QWizard, QWizardPage, QAbstractItemView,
+    QTableWidget, QTableWidgetItem, QListWidget, QLineEdit
 )
 from PyQt5.QtCore import QStringListModel, Qt
 
 from MapCreator import MapCreator
+from simu.jinja_launcher import render_launcher
 
 class DroneSimulatorApp(QMainWindow):
     def __init__(self):
@@ -68,6 +69,18 @@ class DroneSimulatorApp(QMainWindow):
 
         self.random_events_checkbox = QCheckBox("Disable Random Events")
         self.selected_map_settings_layout.addWidget(self.random_events_checkbox)
+
+        self.stop_at_crash_checkbox = QCheckBox("Stop at the first crash")
+        self.selected_map_settings_layout.addWidget(self.stop_at_crash_checkbox)
+
+        self.hide_output_checkbox = QCheckBox("Hide the terminal output")
+        self.selected_map_settings_layout.addWidget(self.hide_output_checkbox)
+
+        self.save_stats_checkbox = QCheckBox("Save stats to a file")
+        self.selected_map_settings_layout.addWidget(self.save_stats_checkbox)
+
+        self.capture_video_checkbox = QCheckBox("Capture video of the simulation")
+        self.selected_map_settings_layout.addWidget(self.capture_video_checkbox)
 
         self.layout.addLayout(self.selected_map_settings_layout)
 
@@ -145,7 +158,26 @@ class DroneSimulatorApp(QMainWindow):
             print("No Maps Selected")  # Replace with proper warning
             return
 
-        disable_random_events = self.random_events_checkbox.isChecked()
+        hide_solution_output = self.hide_output_checkbox.isChecked()
+        has_special_zones = self.random_events_checkbox.isChecked()
+        stop_at_first_crash = self.stop_at_crash_checkbox.isChecked()
+        stat_saving_enabled = self.save_stats_checkbox.isChecked()
+        video_capture_enabled = self.capture_video_checkbox.isChecked()
+
+        context = {
+            "maps": selected_maps,
+            "drone": selected_drone.text(),
+            "has_special_zones": has_special_zones,
+            "stat_saving_enabled": stat_saving_enabled,
+            "video_capture_enabled": video_capture_enabled,
+            "stop_at_first_crash": stop_at_first_crash,
+            "hide_solution_output": hide_solution_output
+        }
+
+        print(os.listdir("."))
+        rendered_launcher = render_launcher("src/simu/launcher.jinja", context)
+
+        exec(rendered_launcher)
 
         print(f"Running simulation with drone {selected_drone.text()} on maps {selected_maps}, disable_random_events: {disable_random_events}")  # Replace with real backend logic
 
@@ -154,8 +186,37 @@ class DroneSimulatorApp(QMainWindow):
             self.selected_maps_model.removeRow(0)
 
     def create_new_map(self):
-        window = MapCreator()
-        window.show()
+        wizard = QWizard(self)
+        wizard.setWizardStyle(QWizard.ModernStyle)
+
+        page = QWizardPage()
+        page.setTitle("Create a New Map")
+
+        layout = QVBoxLayout()
+        name_input = QLineEdit()
+        layout.addWidget(QLabel("Map Name:"))
+        layout.addWidget(name_input)
+
+        layout_size = QHBoxLayout()
+        layout_size.addWidget(QLabel("Width:"))
+        width_input = QLineEdit()
+        width_input.setText("500")
+        layout_size.addWidget(width_input)
+        
+        layout_size.addWidget(QLabel("Height:"))
+        height_input = QLineEdit()
+        height_input.setText("500")
+        layout_size.addWidget(height_input)
+
+        layout.addLayout(layout_size)
+
+        page.setLayout(layout)
+
+        wizard.addPage(page)
+
+        if wizard.exec_():
+            window = MapCreator(name=name_input.text(), width=int(width_input.text()), height=int(height_input.text()))
+            window.show()
 
     def refresh_all_lists(self):
         self.refresh_drone_list()

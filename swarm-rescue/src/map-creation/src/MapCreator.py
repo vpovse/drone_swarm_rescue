@@ -12,15 +12,14 @@ from DrawArea import DrawArea
 
 
 class MapCreator(QMainWindow):
-    def __init__(self, path=""):
+    def __init__(self, path="", name="New_map", height=500, width=500):
         super().__init__()
 
-        name = "New map"
         if path:
             name = os.path.basename(path)
 
         self.setWindowTitle(name)
-        self.setGeometry(100, 100, 800, 600)
+        self.setGeometry(100, 100, int(width*1.1), int(height*1.2))
 
         self.add_toolbar()
 
@@ -29,7 +28,7 @@ class MapCreator(QMainWindow):
         self.setCentralWidget(widget)
 
 
-        self.draw_area = DrawArea(name if name else "Name", parent=widget)
+        self.draw_area = DrawArea(name if name else "Name", parent=widget, width=width, height=height)
         self.width_line_edit.setText(str(int(self.draw_area.get_width())))
         self.height_line_edit.setText(str(int(self.draw_area.get_height())))
 

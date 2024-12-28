@@ -40,10 +40,10 @@ DEFAULT_JSON = {
 class DrawArea(QGraphicsView):
     deactivate_button = pyqtSignal(str)
 
-    def __init__(self, name : str = None, parent=None):
+    def __init__(self, name : str = None, parent=None, width=500, height=500):
         super().__init__(parent=parent)
         self.setScene(QGraphicsScene(self))
-        self.setSceneRect(0, 0, 500, 500)
+        self.setSceneRect(0, 0, width, height)
         self.displayed_entities = []
         self.adding_object = False
         self.chosen_entity = None
