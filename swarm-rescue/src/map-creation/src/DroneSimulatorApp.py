@@ -83,17 +83,18 @@ class DroneSimulatorApp(QMainWindow):
 
     def refresh_drone_list(self):
         self.drone_list.clear()
-        drone_dir = "drones"
+        drone_dir = "../swarm_rescue/solutions/"
         if not os.path.exists(drone_dir):
             raise("drones directory does not exist")
         for file in os.listdir(drone_dir):
-            if file.startswith("Drone_") and file.endswith(".py"):
+            # file.startswith("Drone_") and TODO
+            if file.endswith(".py"):
                 self.drone_list.addItem(file)
 
     def refresh_map_list(self):
         self.all_maps_table.setRowCount(0)  # Clear existing rows
 
-        map_dir = "maps"
+        map_dir = "../swarm_rescue/maps/"
         if not os.path.exists(map_dir):
             raise("maps directory does not exist")
         for file in os.listdir(map_dir):

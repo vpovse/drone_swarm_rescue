@@ -52,7 +52,7 @@ class DrawArea(QGraphicsView):
         self.name = DEFAULT_NAME
         if name:
             self.name=name
-        self.path = "maps"
+        self.path = "../swarm_rescue/maps/"
 
         self.nbCharacter = 0
         self.nbKillZone = 0
@@ -302,7 +302,10 @@ class DrawArea(QGraphicsView):
         if os.path.exists(path):
             os.remove(path)
 
-        with open(path, "a") as outfile:
+        if not os.path.exists(self.path):
+            os.makedirs(self.path)
+
+        with open(path, "x") as outfile:
             json.dump(dic, outfile)
 
     def export(self):
