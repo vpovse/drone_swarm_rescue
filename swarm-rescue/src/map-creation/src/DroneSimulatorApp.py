@@ -3,7 +3,7 @@ import sys
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QVBoxLayout, QWidget, QPushButton,
     QHBoxLayout, QCheckBox, QLabel, QListView, QWizard, QWizardPage, QAbstractItemView,
-    QTableWidget, QTableWidgetItem, QListWidget, QLineEdit
+    QTableWidget, QTableWidgetItem, QListWidget, QLineEdit, QSplitter
 )
 from PyQt5.QtCore import QStringListModel, Qt
 
@@ -17,43 +17,49 @@ class DroneSimulatorApp(QMainWindow):
         self.setWindowTitle("Drone Simulation Manager")
         self.setGeometry(100, 100, 800, 600)
 
+        self.showMaximized()
+
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
 
-        self.layout = QVBoxLayout()
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+
 
         # Drone Code List
+        drone_layout = QVBoxLayout()
         self.drone_list = QListWidget()
         self.refresh_drone_list()
-        self.layout.addWidget(QLabel("Select Drone Code:"))
-        self.layout.addWidget(self.drone_list)
+        drone_layout.addWidget(QLabel("Select Drone Code:"))
+        drone_layout.addWidget(self.drone_list)
 
         # All Maps Table
+        maps_layout = QVBoxLayout()
         self.all_maps_table = QTableWidget()
         self.all_maps_table.setColumnCount(3)
         self.all_maps_table.setHorizontalHeaderLabels(["Map Name", "", ""])
-        self.layout.addWidget(QLabel("Available Maps:"))
-        self.layout.addWidget(self.all_maps_table)
+        maps_layout.addWidget(QLabel("Available Maps:"))
+        maps_layout.addWidget(self.all_maps_table)
 
         self.refresh_map_list()
 
         # Buttons for Map Management
         self.add_new_map_button = QPushButton("Create New Map")
         self.add_new_map_button.clicked.connect(self.create_new_map)
-        self.layout.addWidget(self.add_new_map_button)
+        maps_layout.addWidget(self.add_new_map_button)
 
         self.add_new_map_button = QPushButton("Refresh lists")
         self.add_new_map_button.clicked.connect(self.refresh_all_lists)
-        self.layout.addWidget(self.add_new_map_button)
+        maps_layout.addWidget(self.add_new_map_button)
 
         # Selected Maps ListView (instead of QTableWidget)
+        selected_layout = QVBoxLayout()
         self.selected_maps_list_view = QListView()
         self.selected_maps_model = QStringListModel()
         self.selected_maps_list_view.setModel(self.selected_maps_model)
         self.selected_maps_list_view.setSelectionMode(QAbstractItemView.SingleSelection)
         self.selected_maps_list_view.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.layout.addWidget(QLabel("Selected Maps:"))
-        self.layout.addWidget(self.selected_maps_list_view)
+        selected_layout.addWidget(QLabel("Selected Maps:"))
+        selected_layout.addWidget(self.selected_maps_list_view)
 
         # Buttons for Map Management
         button_layout = QHBoxLayout()
@@ -62,7 +68,7 @@ class DroneSimulatorApp(QMainWindow):
         self.add_map_button.clicked.connect(self.clear_selected_maps)
         button_layout.addWidget(self.add_map_button)
 
-        self.layout.addLayout(button_layout)
+        selected_layout.addLayout(button_layout)
 
         # Selected Map Settings
         self.selected_map_settings_layout = QVBoxLayout()
@@ -82,17 +88,31 @@ class DroneSimulatorApp(QMainWindow):
         self.capture_video_checkbox = QCheckBox("Capture video of the simulation")
         self.selected_map_settings_layout.addWidget(self.capture_video_checkbox)
 
-        self.layout.addLayout(self.selected_map_settings_layout)
+        selected_layout.addLayout(self.selected_map_settings_layout)
 
         # Run Simulation Button
         self.run_simulation_button = QPushButton("Run Simulation")
         self.run_simulation_button.clicked.connect(self.run_simulation)
-        self.layout.addWidget(self.run_simulation_button)
+        selected_layout.addWidget(self.run_simulation_button)
 
-        self.central_widget.setLayout(self.layout)
+        drone_widget = QWidget()
+        drone_widget.setLayout(drone_layout)
+        maps_widget = QWidget()
+        maps_widget.setLayout(maps_layout)
+        selected_widget = QWidget()
+        selected_widget.setLayout(selected_layout)
+
+        splitter.addWidget(drone_widget)
+        splitter.addWidget(maps_widget)
+        splitter.addWidget(selected_widget)
+
+        layout = QVBoxLayout()
+        layout.addWidget(splitter)
+        self.central_widget.setLayout(layout)
 
         # Set up key event for deleting map when Suppr is pressed
         self.selected_maps_list_view.keyPressEvent = self.handle_key_press
+
 
     def refresh_drone_list(self):
         self.drone_list.clear()
@@ -204,7 +224,7 @@ class DroneSimulatorApp(QMainWindow):
         width_input = QLineEdit()
         width_input.setText("500")
         layout_size.addWidget(width_input)
-        
+
         layout_size.addWidget(QLabel("Height:"))
         height_input = QLineEdit()
         height_input.setText("500")
