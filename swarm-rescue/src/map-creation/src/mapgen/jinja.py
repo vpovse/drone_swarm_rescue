@@ -157,7 +157,11 @@ def generate_map(dictionnary : dict, output : str):
     with open("src/mapgen/template.jinja", "r") as file:
         template = Template(file.read())
 
-    rendered_code = template.render(dictionnary)
+    try:
+        rendered_code = template.render(dictionnary)
+    except Exception as e:
+        print("Error rendering template: " + str(e))
+        print(dictionnary)
 
     if os.path.exists(output):
         os.remove(output)

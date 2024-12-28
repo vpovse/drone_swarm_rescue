@@ -8,7 +8,7 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import QStringListModel, Qt
 
 from MapCreator import MapCreator
-from simu.jinja_launcher import render_launcher
+from simu.exec_launcher import LauncherThread
 
 class DroneSimulatorApp(QMainWindow):
     def __init__(self):
@@ -199,9 +199,9 @@ class DroneSimulatorApp(QMainWindow):
             "hide_solution_output": hide_solution_output
         }
 
-        rendered_launcher = render_launcher("src/simu/launcher.jinja", context)
+        launcher = LauncherThread(context=context)
+        launcher.run()
 
-        exec(rendered_launcher)
 
     def clear_selected_maps(self):
         for _ in range(self.selected_maps_model.rowCount()):

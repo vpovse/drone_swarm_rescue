@@ -2,22 +2,17 @@ import os
 import sys
 
 # Add the path to the swarm_rescue directory to sys.path
-swarm_rescue = "../../swarm_rescue"
+swarm_rescue = "../../../swarm_rescue"
 swarm_rescue_path = os.path.abspath(os.path.join(os.path.dirname(__file__), swarm_rescue))
 sys.path.append(swarm_rescue_path)
 
-try:
-    from launcher import Launcher
+from launcher import Launcher
 
-    {% for map in maps%}
-    from maps.{{ map }} import {{ map }}
-    {% endfor %}
+{% for map in maps%}
+from maps.{{ map }} import {{ map }}
+{% endfor %}
 
-    from solutions.{{ drone }} import {{ drone }}
-
-except ImportError as e:
-    print(f"ImportError: {e}")
-    sys.exit(1)
+from solutions.{{ drone }} import {{ drone }}
 
 launcher = Launcher(
     maps=[{{maps | join(', ')}}],
