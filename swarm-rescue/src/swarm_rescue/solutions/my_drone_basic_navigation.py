@@ -1,8 +1,10 @@
 import math
 from typing import Optional
 
+from solutions.my_kalman_filter import KalmanFilter
+from solutions.my_drone_state import DroneState
+
 import numpy as np
-from enum import Enum
 
 from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.utils.misc_data import MiscData
@@ -25,7 +27,16 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         self.state = DroneState.EXPLORE
         self.target = DroneSemanticSensor.TypeEntity.WOUNDED_PERSON
+        
+        initial_state = np.array([0, 0, 0])  # [x, y, theta]
+        initial_covariance = np.eye(3) * 1e-2
+        process_noise = np.eye(3) * 1e-3
+        measurement_noise = np.eye(2) * 1e-1  # Bruit des mesures GPS (x, y)
 
+        self.kalman_filter = KalmanFilter(
+            initial_state, initial_covariance, process_noise, measurement_noise
+        )
+        
         # Path taken
         self.path_id = None
         self.path = []
@@ -48,6 +59,23 @@ class MyDroneBasicNavigation(DroneAbstract):
         lidar_sensor = self.lidar()
         compass_sensor = self.compass()
         semantic_sensor = self.semantic_values()
+        odometer_sensor = self.odometer_values()
+        gps_values = self.gps_values()
+        
+        if odometer_sensor is not None and odometer_sensor.any():
+            odometer_data = {
+                'dx': odometer_sensor[0],
+                'dy': odometer_sensor[1],
+                'dtheta': odometer_sensor[2]
+            }
+            self.kalman_filter.predict(odometer_data)
+            
+        if gps_values is not None and gps_values.any():
+            measurement_matrix = np.array([[1, 0, 0], [0, 1, 0]])
+            self.kalman_filter.update(np.array(gps_values[:2]), measurement_matrix)
+            
+        estimated_position = self.kalman_filter.state[:2]
+        print(f"Position estimée : {estimated_position} | gps_values : {gps_values}")
 
         if self.state == DroneState.EXPLORE:
             # Navigation exploratoire
@@ -485,12 +513,9 @@ class MyDroneBasicNavigation(DroneAbstract):
             command["forward"] = 0.1
 
         return command
-
-
-class DroneState(Enum):
-    EXPLORE = 1
-    RESCUE = 2
-    RETURN = 3
-    TO_RESCUE_CENTER = 4
-    STOPPED = 5
-    BACK_HOME = 6
+    
+    def gps_values(self):
+        """
+        Surcharge pour retourner la position estimée par le filtre de Kalman.
+        """
+        return self.kalman_filter.state[:2]  # Retourne uniquement (x, y)
