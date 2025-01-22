@@ -58,62 +58,6 @@ class MyDroneBasicNavigation(DroneAbstract):
         new_wall = self.get_lidar_points(lidar_sensor, position, compass_sensor)
         self.walls.extend(list(new_wall))
 
-
-    def slam_loop(self, initial_position, lidar_data_function, target_position=None):
-        """
-        Perform SLAM with Lidar and Kalman Filter.
-        
-        Args:
-            initial_position: Tuple of (x, y, angle) representing the robot's starting position.
-            lidar_data_function: Function to fetch the latest Lidar point cloud in Cartesian coordinates.
-            target_position: Optional tuple of (x, y) for navigation; if None, mapping only.
-            map_size: Tuple of (width, height) for the occupancy grid map dimensions.
-            cell_resolution: Size of each cell in the grid (e.g., 1 unit per cell).
-        """
-        # Step 1: Fetch Lidar data
-        lidar_sensor = self.lidar()
-        compass_sensor = self.compass()
-        semantic_sensor = self.semantic_values()
-        position = self.gps_values()
-
-        # lidar_points = lidar_data_function()  # Get current Lidar points
-
-        # Step 2: Predict and Update Position
-        updated_position = kalman_update(current_position, measurement_matrix)
-
-        # Update current position
-        current_position = np.array(updated_position)
-
-        # Step 3: Transform Lidar points to global frame
-        x, y, theta = current_position
-        global_points = [
-            (
-                x + point[0] * math.cos(theta) - point[1] * math.sin(theta),
-                y + point[0] * math.sin(theta) + point[1] * math.cos(theta)
-            )
-            for point in lidar_points
-        ]
-
-        # Step 4: Update the map
-        new_wall_points = format_lidar_points(lidar_sensor, position, compass_sensor)
-        self.walls.extend(list(new_wall_points))
-
-        # Step 5: Navigate to target (if specified)
-        if target_position:
-            go_to(target_position)
-
-        # Step 6: Visualization (Optional)
-        # Visualize or log the map and position if needed
-        # For example, print the current position and map:
-        print(f"Current Position: {current_position}")
-        # Visualization code can be added here if needed
-
-        # Break condition for the loop (to avoid infinite loop during development)
-        # For example, exit after a certain number of steps or when a target is reached
-        if target_position and np.linalg.norm(current_position[:2] - np.array(target_position)) < 1:
-            print("Target reached!")
-            return
-
     def define_message_for_all(self):
         """
         No communication needed for this single drone scenario.
@@ -140,7 +84,7 @@ class MyDroneBasicNavigation(DroneAbstract):
                 'dtheta': odometer_sensor[2]
             }
             self.kalman_filter.predict(odometer_data)
-            
+
         if gps_values is not None and gps_values.any():
             measurement_matrix = np.array([[1, 0, 0], [0, 1, 0]])
             self.kalman_filter.update(np.array(gps_values[:2]), measurement_matrix)
