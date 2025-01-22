@@ -15,22 +15,30 @@ def format_lidar_points(lidar : list, position : list, compass : float) -> np.nd
     the list of less than 181 wall positions
     """
 
-    # Delete everything above 270 cm
     EMPTY_THRESHOLD = 270
-    filtered_lidar = [x for x in lidar if x < EMPTY_THRESHOLD]
+    lidar = np.array(lidar)
+    filtered_lidar = lidar
 
-    
-    np.savetxt("lidar_polar_points.txt", np.array(filtered_lidar))
+    np.savetxt("lidar_polar_points.txt", np.array(lidar))
+    np.savetxt("lidar_polar_points_2.txt", np.array(filtered_lidar))
 
     # Get all the angles
-    angles = [(2 * np.pi * i / len(filtered_lidar) + compass) % (2 * np.pi) for i in range(len(filtered_lidar))]
+    angles = (
+        np.linspace(0, 2 * np.pi, len(filtered_lidar), endpoint=False)
+        + compass
+    )   % (2 * np.pi)
 
     # Get the cartesian coordinates
-    cartesian_points = []
-    for angle, dist in zip(angles, filtered_lidar):
-        x = - (dist * np.cos(angle) - position[0])
-        y = - (dist * np.sin(angle) - position[1])
-        cartesian_points.append([x, y])
+    xs = - (filtered_lidar * np.cos(angles) - position[0])
+    ys = - (filtered_lidar * np.sin(angles) - position[1])
+
+    # Delete everything above 270 cm
+    mask = filtered_lidar <= EMPTY_THRESHOLD
+    xs = xs[mask]
+    ys = ys[mask]
+
+    # Put all the data into one list
+    cartesian_points = np.stack([np.array(xs), np.array(ys)]).T
 
     return cartesian_points
 
