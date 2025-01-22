@@ -2,7 +2,7 @@ import numpy as np
 
 # self.walls = []  # Added
         
-def get_lidar_points(lidar : list, position : list, compass : float) -> np.ndarray[list]:  # Added
+def format_lidar_points(lidar : list, position : list, compass : float) -> np.ndarray[list]:
     """
     Gives the position of the detected walls within the wall map
     
