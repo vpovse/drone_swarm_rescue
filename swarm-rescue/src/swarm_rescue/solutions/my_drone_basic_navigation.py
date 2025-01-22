@@ -3,6 +3,7 @@ from typing import Optional
 
 from solutions.my_kalman_filter import KalmanFilter
 from solutions.my_drone_state import DroneState
+from solutions.my_wall_detection import get_lidar_points
 
 import numpy as np
 
@@ -40,8 +41,22 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Path taken
         self.path_id = None
         self.path = []
+        self.walls = []
         self.grasp = 0
         self.MAX_SPEED = 0.3
+
+    def update_walls(self):  # Added
+        """
+        Update the walls with the new ones
+        To be used at the beggining of control
+        """
+        lidar_sensor = self.lidar()
+        compass_sensor = self.compass()
+        # semantic_sensor = self.semantic_values() TODO
+        position = self.gps_values()
+        
+        new_wall = self.get_lidar_points(lidar_sensor, position, compass_sensor)
+        self.walls.extend(list(new_wall))
 
     def define_message_for_all(self):
         """
