@@ -86,6 +86,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         command = self.a_star.follow_path(gps_values[:2], compass_sensor.get_sensor_values(), self.walls)
 
         print(command)
+        print(self.state)
         
         return command
 

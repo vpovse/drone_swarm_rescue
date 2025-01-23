@@ -20,12 +20,11 @@ from maps.map_final_2022_23 import MyMapFinal2022_23
 from maps.map_medium_01 import MyMapMedium01
 from maps.map_medium_02 import MyMapMedium02
 
-from solutions.my_slam_navigation import MyDroneBasicNavigation
+from solutions.my_drone_eval import MyDroneEval
 
 
-class MyDrone(MyDroneBasicNavigation):
+class MyDrone(MyDroneEval):
     pass
-
 
 class Launcher:
     """

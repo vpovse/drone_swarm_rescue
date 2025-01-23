@@ -2,17 +2,9 @@ import math
 import random  # Only for test purposes
 from queue import PriorityQueue
 from enum import Enum
-
+from solutions.my_drone_state import DroneState
 from spg_overlay.utils.utils import normalize_angle
 
-
-class DroneState(Enum):
-    EXPLORE = 1
-    RESCUE = 2
-    RETURN = 3
-    TO_RESCUE_CENTER = 4
-    STOPPED = 5
-    BACK_HOME = 6
 
 def heuristic(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
@@ -105,6 +97,8 @@ class AStar:
                 print("Invalid start or goal position.")
                 self.state = DroneState.EXPLORE
                 return command
+            
+            print(f"Goal : {goal} | position : {self.position}")
 
             self.path = self.plan_path_with_a_star(grid_map, start, goal)
             self.path_id = 0
@@ -137,7 +131,7 @@ class AStar:
     def get_goal_position(self) -> tuple[float, float]:  # TODO Constant target
         """Retourne la position cible basée sur l'état."""
         if self.state == DroneState.EXPLORE:
-            return (10, 10)
+            return (50, 150)
         if self.state == DroneState.RETURN:
             return (0, 0)  # Retour au point d'origine
         if self.state == DroneState.TO_RESCUE_CENTER:
