@@ -79,14 +79,9 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         open("out.txt", "a").write(str(self.walls) + "\n")
 
-
-
         # Step 5: Navigate to target
         # print("S5: Navigate to target")
         command = self.a_star.follow_path(gps_values[:2], compass_sensor.get_sensor_values(), self.walls)
-
-        print(command)
-        print(self.state)
         
         return command
 

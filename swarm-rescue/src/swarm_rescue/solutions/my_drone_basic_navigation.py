@@ -90,7 +90,7 @@ class MyDroneBasicNavigation(DroneAbstract):
             self.kalman_filter.update(np.array(gps_values[:2]), measurement_matrix)
             
         estimated_position = self.kalman_filter.state[:2]
-        print(f"Position estimée : {estimated_position} | gps_values : {gps_values}")
+        #print(f"Position estimée : {estimated_position} | gps_values : {gps_values}")
 
         if self.state == DroneState.EXPLORE:
             # Navigation exploratoire
@@ -482,11 +482,11 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         # Si le mur est proche sur la gauche, décaler à droite
         if left_distance is not None and left_distance < lateral_margin:
-            command = 0.15
+            command = -0.1
 
         # Si le mur est proche sur la droite, décaler à gauche
         if right_distance is not None and right_distance < lateral_margin:
-            command = -0.15
+            command = 0.1
 
         return command
 
