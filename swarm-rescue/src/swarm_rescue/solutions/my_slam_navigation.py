@@ -4,8 +4,7 @@ import matplotlib.pyplot as plt
 
 from solutions.my_drone_state import DroneState
 from solutions.my_wall_detection import update_walls
-
-from itertools import islice
+from solutions.my_dwa import DWA
 
 from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.utils.misc_data import MiscData
@@ -31,14 +30,16 @@ class MyDroneBasicNavigation(DroneAbstract):
         self.walls = {}
         self.grasp = 0
         self.MAX_SPEED = 0.3
-        
+
+        self.dwa = DWA(self.MAX_SPEED, 0.3)
+
 
     def control(self):
         """
         Perform SLAM with detection of walls and frontier based exploration
         """
         command = {"forward": 0.0, "lateral": 0.0, "rotation": 0.0, "grasper": 0}
-        
+
         # Step 1: Fetch data
         # print("S1: Fetch data")
         lidar_sensor = self.lidar()
@@ -46,8 +47,6 @@ class MyDroneBasicNavigation(DroneAbstract):
         semantic_sensor = self.semantic_values()
         odometer_sensor = self.odometer_values()
         gps_values = self.gps_values()
-        
-        print(lidar_sensor.get_sensor_values())
 
         # Step 2: Transform Lidar points to global frame
         # Get the gps position of walls based on the lidar values
@@ -60,11 +59,14 @@ class MyDroneBasicNavigation(DroneAbstract):
         # Add frontier cases
         self.update_map(gps_values, lidar_sensor.get_sensor_values())
         #self.display_map_as_table()
-        
-        #elf.display_map()
-        
+
+        self.goal = (-310, -180)
+        speed, rot, _ = self.dwa.next_step(self.measured_gps_position(), compass_sensor.get_sensor_values(), self.goal, lidar_sensor.get_sensor_values())
+
+        command = {"forward": speed, "lateral": 0.0, "rotation": rot, "grasper": 0}
+
         return command
-    
+
     def update_map(self, gps_pos, lidar_values, cell_size=30, lidar_range=300):
         """
         Met à jour la carte en fonction des murs et du LiDAR.
@@ -77,7 +79,7 @@ class MyDroneBasicNavigation(DroneAbstract):
                 return None  # Ou retourner un "dummy" si tu veux ignorer cette position
 
             # Sinon, procéder à la conversion comme d'habitude
-            return (round(pos[0] / cell_size) * cell_size, 
+            return (round(pos[0] / cell_size) * cell_size,
                     round(pos[1] / cell_size) * cell_size)
 
         # 1️⃣ Discrétisation de la position du drone
@@ -161,9 +163,9 @@ class MyDroneBasicNavigation(DroneAbstract):
             # Afficher la ligne
             print(f"{free_case:<20} {occupied_case:<20} {frontier_case:<20}")
 
-            
+
         print("__________________________________________________________\n")
-                    
+
     def display_map(self):
         """
         Affiche la carte actuelle sous forme de grille.

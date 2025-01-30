@@ -1,44 +1,57 @@
 import numpy as np
-import matplotlib.pyplot as plt
-import tkinter as tk
-import random
 
 class DWA:
-    def __init__(self, map_size : None, max_speed, max_rot):
+    def __init__(self, max_speed : float, max_rot : float):
         # Robot characteristics
-        self.max_speed = max_speed
-        self.min_speed = 0.1  # Ensure non-zero speed
-        self.max_rot = max_rot
-        self.min_rot = -max_rot
-
-        # DWA
-        self.dwa_window_size = 150
+        self.max_speed : float = max_speed
+        self.min_speed : float = 0.1  # Ensure non-zero speed
+        self.max_rot : float = max_rot
+        self.min_rot : float = -max_rot
 
     def next_step(self, drone_pos, drone_rot, goal_pos, lidar, debug=False):
-        # Process Lidar data and obstacles
-        lidar = self.get_important_lidar(lidar)
+        """
+        Calculate the next step for the drone position
+
+        Args:
+            - drone_pos (tuple(float, float)) : Position of the drone
+            - drone_rot (float) : Orientation du drone
+            - goal_pos (tuple(float, float)) : Position de l'objectif
+            - lidar (list(181)) : liste des distances calculées par le lidar
+
+        Returns : 
+            - speed (float) : The speed to have
+            - rot (float) : The rot of the drone
+            - scores (list(181)) : For debug purposes
+        """
 
         # Evaluate the best rotation and scores
-        best_rot, scores = self.evaluate_next_pos(drone_pos, drone_rot, lidar, goal_pos)
+        best_rot, scores = self.evaluate_next_pos(drone_pos, drone_rot, goal_pos, lidar)
 
         # Dynamic speed control (reduce speed near obstacles)
         obstacle_distance = np.min(lidar)
         speed = max(self.min_speed, self.max_speed * (obstacle_distance / 300))
 
         # Smooth rotation adjustment
-        # best_rot -= drone_rot
+        print(best_rot)
         best_rot = max(self.min_rot, min(self.max_rot, best_rot))
 
-        if debug:
-            self.plot_map(drone_pos, drone_rot, goal_pos, lidar, scores)
+        return speed, best_rot, scores
 
-        return speed, best_rot
+    def evaluate_next_pos(self, drone_pos, drone_rot, goal_pos, lidar, next_pos_dist=15):
+        """
+        Get the next best position and orientation
 
-    def get_important_lidar(self, lidar):
-        # Keep only Lidar rays in the front (90° field of view)
-        return np.array(lidar[45:135])
+        Args:
+            - drone_pos (tuple(float, float)) : Position of the drone
+            - drone_rot (float) : Orientation du drone
+            - goal_pos (tuple(float, float)) : Position de l'objectif
+            - lidar (list(181)) : liste des distances calculées par le lidar
 
-    def evaluate_next_pos(self, drone_pos, drone_rot, lidar, goal_pos, next_pos_dist=15):
+        Returns : 
+            - best_rot (float) : Best value to get as rotation. Comprised between -pi and pi
+            - scores (list(181)) : list of all the scores around the drone (2pi). For DEBUG
+        """
+
         best_rot = None
         best_score = -np.inf
         scores = []
@@ -47,8 +60,15 @@ class DWA:
             # Convert index to angle (-π to π)
             angle = -np.pi + (i / len(lidar)) * 2 * np.pi
 
+            # Only keeps between -pi / 2 and pi / 2
+            if angle < -np.pi / 2 or angle > np.pi / 2:
+                # We don't want any point outside
+                # NOTE : don't use -np.inf
+                scores.append(-10000)
+                continue
+
             # Predict the next position based on this angle
-            pos = np.array(drone_pos) + np.array([np.cos(angle), np.sin(angle)]) * next_pos_dist
+            pos = np.array(drone_pos) + np.array([np.cos(angle + drone_rot), np.sin(angle + drone_rot)]) * next_pos_dist
 
             # Evaluate the position
             score = self.evaluate_one_position(pos, goal_pos, ray)
@@ -62,19 +82,31 @@ class DWA:
         # Normalize scores for debugging (0 to 1 scale)
         scores = (np.array(scores) - min(scores)) / (max(scores) - min(scores) + 1e-5)
 
+        max_scores = np.argmax(scores)
+        # Pad the array with zeros on both sides
+        padded_scores = np.pad(scores, (2, 2), 'constant', constant_values=0)
+
+        # Use a sliding window sum with a window size of 5
+        scores = np.convolve(padded_scores, np.ones(21), 'valid')
+        best_rot = -np.pi + (max_scores / len(scores)) * 2 * np.pi
+
         return best_rot, scores
 
     def evaluate_one_position(self, next_pos, goal_pos, lidar_dist):
+        """
+        Calculate a score for one position
+        
+        Args:
+            - next_pos (tuple(float, float)) : Position of evaluation
+            - goal_pos(tuple(float, float)) : Aimed position
+            - lidar_dist (float) : distance to the nearest wall given by a lidar
+            
+        Returns : 
+            A score of likeliness to go there
+        """
         # Weights for scoring
-        goal_weight = -5.0
-        obstacle_weight = 0
-        # obstacle_weight = 0
-
-        if lidar_dist < 150:
-            return -100000 + obstacle_weight * lidar_dist
-        else:
-            return goal_weight * np.linalg.norm(np.array(goal_pos) - np.array(next_pos))
-
+        goal_weight = -1.0
+        obstacle_weight = 1.0
 
         # Goal distance score
         goal_distance = np.linalg.norm(np.array(goal_pos) - np.array(next_pos))
@@ -83,78 +115,5 @@ class DWA:
         # Obstacle avoidance score
         obstacle_score = obstacle_weight * lidar_dist
 
-        print(goal_score, obstacle_score)
-
         # Combine scores
         return goal_score + obstacle_score
-
-
-
-
-
-
-
-
-
-    # def plot_map(self, drone_pos, drone_rot, goal_pos, lidar, scores):
-    #     plt.figure(figsize=(10, 10))
-    #     plt.plot(drone_pos[0], drone_pos[1], 'bo', markersize=10, label="Drone")
-    #     plt.plot(goal_pos[0], goal_pos[1], 'go', markersize=10, label="Goal")
-
-    #     # Plot Lidar data
-    #     angles = np.linspace(-np.pi / 4, np.pi / 4, len(lidar))
-    #     lidar_x = drone_pos[0] + lidar * np.cos(angles + drone_rot)
-    #     lidar_y = drone_pos[1] + lidar * np.sin(angles + drone_rot)
-    #     plt.scatter(lidar_x, lidar_y, c="red", label="Lidar Points")
-
-    #     # Plot scores
-    #     scores_angles = np.linspace(-np.pi / 4, np.pi / 4, len(scores))
-    #     scores_x = drone_pos[0] + 20 * np.cos(scores_angles + drone_rot)
-    #     scores_y = drone_pos[1] + 20 * np.sin(scores_angles + drone_rot)
-    #     plt.scatter(scores_x, scores_y, c=scores, cmap="viridis", label="Scores")
-
-    #     plt.xlim(-self.map_size[0] / 2, self.map_size[0] / 2)
-    #     plt.ylim(-self.map_size[1] / 2, self.map_size[1] / 2)
-    #     plt.gca().set_aspect('equal', adjustable='box')
-    #     plt.legend()
-    #     plt.grid()
-    #     plt.show()
-
-
-# Tkinter Application
-# class Application(tk.Frame):
-#     def __init__(self, master=None):
-#         super().__init__(master)
-#         self.master = master
-#         self.pack()
-#         self.create_widgets()
-
-#     def create_widgets(self):
-#         self.start_pos_x = tk.Scale(self, from_=-300, to=300, orient=tk.HORIZONTAL, label="Start X")
-#         self.start_pos_x.pack(side="top")
-#         self.start_pos_y = tk.Scale(self, from_=-300, to=300, orient=tk.HORIZONTAL, label="Start Y")
-#         self.start_pos_y.pack(side="top")
-#         self.rot = tk.Scale(self, from_=-180, to=180, orient=tk.HORIZONTAL, label="Rotation (°)")
-#         self.rot.pack(side="top")
-
-#         self.move_button = tk.Button(self, text="Move", command=self.move)
-#         self.move_button.pack(side="top")
-
-#     def move(self):
-#         current_pos = (self.start_pos_x.get(), self.start_pos_y.get())
-#         current_rot = np.radians(self.rot.get())
-#         _, rot = dwa.next_step(current_pos, current_rot, goal_pos, lidar, debug=True)
-
-
-# # Main
-# if __name__ == "__main__":
-#     map_size = (600, 600)
-#     start_pos = (0, 0)
-#     goal_pos = (random.randint(-300, 300), random.randint(-300, 300))
-#     lidar = np.random.uniform(50, 200, 181)  # Simulated Lidar
-
-#     dwa = DWA(map_size, max_speed=1.0, max_rot=0.5)
-
-#     root = tk.Tk()
-#     app = Application(master=root)
-#     app.mainloop()
