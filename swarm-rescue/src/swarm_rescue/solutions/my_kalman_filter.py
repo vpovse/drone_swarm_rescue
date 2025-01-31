@@ -1,4 +1,5 @@
 import numpy as np
+from math import isnan
 
 class KalmanFilter:
     def __init__(self, initial_state, initial_covariance, process_noise, measurement_noise):
@@ -19,6 +20,10 @@ class KalmanFilter:
         """
         Étape de prédiction : mise à jour de l'état basé sur les données de contrôle.
         """
+        if isnan(self.state[0]):
+            print("First time")
+            return  # For the first time
+
         # Transition linéaire d'état pour le modèle de déplacement
         dx = control_input['dx']
         dy = control_input['dy']
@@ -36,6 +41,9 @@ class KalmanFilter:
         """
         Étape de mise à jour : correction de l'état avec les mesures.
         """
+        if isnan(self.state[0]):
+            self.state = (measurement[0], measurement[1], 0)
+
         y = measurement - measurement_matrix @ self.state  # Innovation
         S = measurement_matrix @ self.covariance @ measurement_matrix.T + self.measurement_noise
         K = self.covariance @ measurement_matrix.T @ np.linalg.inv(S)  # Gain de Kalman
@@ -43,3 +51,9 @@ class KalmanFilter:
         self.state = self.state + K @ y
         I = np.eye(len(self.state))
         self.covariance = (I - K @ measurement_matrix) @ self.covariance
+
+    def position(self) -> list | np.ndarray:
+        return self.state[:2]
+    
+    def orientation(self) -> float:
+        return self.state[2]

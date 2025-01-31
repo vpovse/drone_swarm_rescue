@@ -6,6 +6,7 @@ import numpy as np
 from solutions.my_drone_state import DroneState
 from solutions.my_wall_detection import update_walls
 from solutions.my_dwa import DWA
+from solutions.my_kalman_filter import KalmanFilter
 
 from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.utils.misc_data import MiscData
@@ -33,6 +34,18 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         self.dwa = DWA(self.MAX_SPEED, 0.3)
 
+        # initial_state = np.array([0, 0, 0])  # [x, y, theta]
+        initial_position = self.measured_gps_position()
+        initial_angle = self.compass().get_sensor_values()
+        initial_state = np.array([float('nan'), float('nan'), 0])  # [x, y, theta] TODO no more
+        initial_covariance = np.eye(3) * 1e-2
+        process_noise = np.eye(3) * 1e-3
+        measurement_noise = np.eye(2) * 1e-1  # Bruit des mesures GPS (x, y)
+
+        self.kalman_filter = KalmanFilter(
+            initial_state, initial_covariance, process_noise, measurement_noise
+        )
+
     def control(self):
         """
         Perform SLAM with detection of walls and frontier based exploration
@@ -44,16 +57,34 @@ class MyDroneBasicNavigation(DroneAbstract):
         compass_sensor = self.compass()
         semantic_sensor = self.semantic_values()
         odometer_sensor = self.odometer_values()
-        gps_values = self.gps_values()
+        gps_values = self.gps_values()  # update to data
 
-        # Step 2: Transform Lidar points to global frame
+        lidar_data = lidar_sensor.get_sensor_values()
+        compass_data = compass_sensor.get_sensor_values()
+
+        # Step 2 Update the current position
+        if odometer_sensor is not None and odometer_sensor.any():
+            odometer_data = {
+                'dx': odometer_sensor[0],
+                'dy': odometer_sensor[1],
+                'dtheta': odometer_sensor[2]
+            }  # TODO : Use a list instead ?
+            self.kalman_filter.predict(odometer_data)
+
+        if gps_values is not None and gps_values.any():
+            measurement_matrix = np.array([[1, 0, 0], [0, 1, 0]])  # TODO : Put in the update function
+            self.kalman_filter.update(np.array(gps_values), measurement_matrix)
+
+            # TODO : add compass
+
+        position = self.kalman_filter.position()
+
+        # Step 3: Transform Lidar points to global frame
         if lidar_sensor is not None:
-            self.walls = update_walls(self.walls, lidar_sensor.get_sensor_values(), gps_values, compass_sensor.get_sensor_values())
+            self.walls = update_walls(self.walls, lidar_data, position, compass_data)
 
-        # Step 3: add cases to the known map for frontier based exploration
-        self.update_map(gps_values, lidar_sensor.get_sensor_values(), compass_sensor.get_sensor_values())
-        
-        print(self.map)
+        # Step 4: add cases to the known map for frontier based exploration
+        self.update_map(position, lidar_data, compass_data)
 
         # Determine the command based on the map and state
         command = self.determine_command(compass_sensor, lidar_sensor)
@@ -113,7 +144,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         speed, rot, _ = self.dwa.next_step(self.measured_gps_position(), compass_sensor.get_sensor_values(), self.goal, lidar_sensor.get_sensor_values())
         # Placeholder for command determination logic
         command = {"forward": speed, "lateral": 0.0, "rotation": rot, "grasper": 0}
-        
+
         return command
 
     def define_message_for_all(self):
