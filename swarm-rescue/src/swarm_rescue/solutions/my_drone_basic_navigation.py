@@ -56,6 +56,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         position = self.gps_values()
         
         new_wall = self.get_lidar_points(lidar_sensor, position, compass_sensor)
+
         self.walls.extend(list(new_wall))
 
     def define_message_for_all(self):

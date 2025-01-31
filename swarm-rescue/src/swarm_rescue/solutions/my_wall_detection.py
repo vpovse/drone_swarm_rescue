@@ -19,8 +19,8 @@ def format_lidar_points(lidar : list, position : list, compass : float) -> np.nd
     lidar = np.array(lidar)
     filtered_lidar = lidar
 
-    np.savetxt("lidar_polar_points.txt", np.array(lidar))
-    np.savetxt("lidar_polar_points_2.txt", np.array(filtered_lidar))
+    #np.savetxt("lidar_polar_points.txt", np.array(lidar))
+    #np.savetxt("lidar_polar_points_2.txt", np.array(filtered_lidar))
 
     # Get all the angles
     angles = (
@@ -40,9 +40,9 @@ def format_lidar_points(lidar : list, position : list, compass : float) -> np.nd
     # Put all the data into one list
     cartesian_points = np.stack([np.array(xs), np.array(ys)]).T
 
-    return cartesian_points
+    return cartesian_points 
 
-def update_walls(walls : dict[tuple[int, int], int], lidar : list, position : list, compass : float) -> list:
+def update_walls(walls : dict[int, int], lidar : list, position : list, compass : float) -> list:
     """
     Update the walls with the new ones
     To be used at the beggining of control
@@ -54,6 +54,6 @@ def update_walls(walls : dict[tuple[int, int], int], lidar : list, position : li
 
     # Mark new wall points
     for x, y in new_wall:
-        walls[(int(x), int(y))] = 1  # Mark as wall
+        walls[int(x)] = int(y)
 
     return walls
