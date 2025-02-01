@@ -32,7 +32,7 @@ class DWA:
         speed = max(self.min_speed, self.max_speed * (obstacle_distance / 300))
 
         # Smooth rotation adjustment
-        print(best_rot)
+        #print(best_rot)
         best_rot = max(self.min_rot, min(self.max_rot, best_rot))
 
         return speed, best_rot, scores
