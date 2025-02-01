@@ -8,6 +8,7 @@ from solutions.my_drone_state import DroneState
 from solutions.my_wall_detection import update_walls
 from solutions.my_dwa import DWA
 from solutions.my_kalman_filter import KalmanFilter
+from spg_overlay.utils.utils import normalize_angle
 
 from spg_overlay.entities.drone_abstract import DroneAbstract
 from spg_overlay.utils.misc_data import MiscData
@@ -57,7 +58,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         compass_sensor = self.compass()
         semantic_sensor = self.semantic_values()
         odometer_sensor = self.odometer_values()
-        gps_values = self.gps_values()  # update to data
+        gps_values = self.gps_values()
 
         lidar_data = lidar_sensor.get_sensor_values()
         compass_data = compass_sensor.get_sensor_values()
@@ -84,9 +85,9 @@ class MyDroneBasicNavigation(DroneAbstract):
             self.walls = update_walls(self.walls, lidar_data, position, compass_data)
 
         # Step 4: add cases to the known map for frontier based exploration
-        self.update_map(position)
+        self.update_map(position, compass_data)
         
-        print(self.map)
+        #print(self.map)
 
         # Determine the command based on the map and state
         command = self.determine_command(compass_sensor, lidar_sensor)
@@ -94,7 +95,7 @@ class MyDroneBasicNavigation(DroneAbstract):
         return command
 
 
-    def update_map(self, gps_pos, cell_size=8, unknown_ratio_threshold=0.2, min_frontier_size=10):
+    def update_map(self, gps_pos, compass_data, cell_size=8, unknown_ratio_threshold=0.1, min_frontier_size=8):
         """
         Met à jour la carte (self.map) en utilisant les coordonnées des murs déjà détectées (self.walls).
 
@@ -106,8 +107,13 @@ class MyDroneBasicNavigation(DroneAbstract):
 
         Ensuite, pour toutes les cases FREE, si la proportion de voisins (sur 8) qui sont unknown (non définis dans self.map)
         dépasse le seuil unknown_ratio_threshold, la case est considérée comme candidate frontier.
-        Enfin, seules les régions connexes (8-connectivité) de frontier d'au moins min_frontier_size cases sont 
+        Seules les régions connexes (8-connectivité) de frontier d'au moins min_frontier_size cases sont 
         définitivement marquées comme 'FRONTIER'. Les autres restent FREE.
+
+        Finalement, pour chaque groupe frontier, le centroïde (centre de masse) est calculé et un coût est évalué
+        en fonction de sa taille, de sa distance (euclidienne entre le drone et le centroïde) et de son orientation
+        (l’angle entre la direction du drone et le centroïde). Le centroïde du groupe ayant le coût minimal devient la cible
+        (self.goal).
 
         Parameters:
             gps_pos (tuple): Position du drone sous la forme (x, y).
@@ -119,12 +125,14 @@ class MyDroneBasicNavigation(DroneAbstract):
             raise ValueError("La position GPS du drone est invalide.")
                     
         drone_x, drone_y = gps_pos
+        # On suppose que l'orientation du drone (en degrés) est obtenue via la boussole.
+        robot_heading = compass_data  # Exemple: 0 à 360 degrés
 
         def get_cell(x, y):
             """Convertit des coordonnées réelles en coordonnées de case (discrétisation)."""
             return (int(x // cell_size), int(y // cell_size))
         
-        # 1. Réinitialiser les anciennes frontier en FREE
+        # 1. Réinitialiser les anciennes FRONTIER en FREE
         for cell, state in list(self.map.items()):
             if state == CaseState.FRONTIER:
                 self.map[cell] = CaseState.FREE
@@ -167,7 +175,7 @@ class MyDroneBasicNavigation(DroneAbstract):
                     else:
                         self.map[cell] = CaseState.FREE
 
-        # 3. Identifier les cases FREE ayant une proportion élevée de voisins unknown comme candidates frontier.
+        # 3. Identifier les cases FREE dont la proportion de voisins unknown (non définis) dépasse le seuil.
         candidate_frontier = set()
         total_neighbors = 8  # Voisinage 8-connecté
         for cell, state in self.map.items():
@@ -180,7 +188,7 @@ class MyDroneBasicNavigation(DroneAbstract):
                 if unknown_count / total_neighbors >= unknown_ratio_threshold:
                     candidate_frontier.add(cell)
         
-        # 4. Regrouper les candidates frontier en composantes connexes par BFS.
+        # 4. Regrouper les candidates frontier en composantes connexes (8-connectivité) via BFS.
         frontier_groups = []
         visited = set()
         for cell in candidate_frontier:
@@ -204,20 +212,48 @@ class MyDroneBasicNavigation(DroneAbstract):
                                 queue.append(neighbor)
             frontier_groups.append(group)
         
-        # 5. Pour chaque groupe, s'il contient au moins min_frontier_size cases, les marquer comme FRONTIER.
+        # 5. Pour chaque groupe frontier de taille suffisante, marquer les cases comme FRONTIER.
+        frontier_candidates = []  # Pour stocker (centroïde, coût, taille, distance, orientation)
         for group in frontier_groups:
             if len(group) >= min_frontier_size:
                 for cell in group:
                     self.map[cell] = CaseState.FRONTIER
-        # Les autres cases restent FREE.
-
+                # Calculer le centroïde du groupe en coordonnées de case
+                sum_x = sum(cell[0] for cell in group)
+                sum_y = sum(cell[1] for cell in group)
+                count = len(group)
+                centroid_cell = (sum_x / count, sum_y / count)
+                # Convertir le centroïde en coordonnées réelles (approximativement au centre de la case)
+                centroid_world = (centroid_cell[0] * cell_size + cell_size / 2,
+                                centroid_cell[1] * cell_size + cell_size / 2)
+                # Calculer la distance entre le drone et le centroïde
+                dist = math.hypot(centroid_world[0] - drone_x, centroid_world[1] - drone_y)
+                # Calculer l'angle (en degrés) du centroïde par rapport au drone
+                candidate_angle = math.degrees(math.atan2(centroid_world[1] - drone_y, centroid_world[0] - drone_x))
+                orientation_diff = abs(normalize_angle(candidate_angle - robot_heading))
+                # Définir une fonction de coût : on favorise les frontiers proches, bien alignées et de grande taille.
+                # Vous pouvez ajuster les coefficients (ici: 1.0 pour distance, 1.0 pour orientation, 0.1 pour la taille)
+                cost = dist + orientation_diff - 0.1 * count
+                frontier_candidates.append((centroid_world, cost, count, dist, orientation_diff))
+        
+        # 6. Choisir la frontier candidate avec le coût minimal et définir le centroid comme nouvelle cible.
+        if frontier_candidates:
+            chosen = min(frontier_candidates, key=lambda x: x[1])
+            self.goal = chosen[0]
+            print("Selected frontier centroid:", self.goal,
+                "Cost:", chosen[1],
+                "Size:", chosen[2],
+                "Distance:", chosen[3],
+                "Orientation diff:", chosen[4])
+        else:
+            print("Aucune frontier candidate suffisante détectée.")
 
 
     def determine_command(self, compass_sensor, lidar_sensor):
         """
         Determine the command based on the map and state.
         """
-        self.goal = (-310, -180)
+        #self.goal = (-310, -180)
         speed, rot, _ = self.dwa.next_step(self.measured_gps_position(), compass_sensor.get_sensor_values(), self.goal, lidar_sensor.get_sensor_values())
         # Placeholder for command determination logic
         command = {"forward": speed, "lateral": 0.0, "rotation": rot, "grasper": 0}
